@@ -1,0 +1,7 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(new URL('../package.json',import.meta.url));const {WebSocket}=require('ws');
+const endpoint=process.env.ROWING_TEST_SOCKET||'wss://just-row-jua.kfri-2-kfri.workers.dev/rowing';
+await new Promise((resolve,reject)=>{const ws=new WebSocket(endpoint+'?room=invalid-pvp-'+Date.now()+'&players=2&mode=pvp');const timeout=setTimeout(()=>{ws.terminate();reject(Error('Reject timeout'));},10000);ws.on('unexpected-response',(_,res)=>{clearTimeout(timeout);res.resume();_.destroy();try{assert.equal(res.statusCode,400);resolve();}catch(e){reject(e);}});ws.on('open',()=>{clearTimeout(timeout);ws.close();reject(Error('2-player PVP must be rejected'));});ws.on('error',reject);});
+for(const [mode,count]of [['pvp',4],['coop',2]]){const clients=[],roles=[];try{for(let i=0;i<count;i++){const ws=new WebSocket(endpoint+'?room=roles-'+mode+'-'+process.pid+'&players='+count+'&mode='+mode);clients.push(ws);roles.push(await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Welcome timeout')),10000);ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='welcome'){clearTimeout(timeout);resolve(m);}});ws.on('error',reject);}));}assert.deepEqual(roles.map(r=>[r.boat,r.side]),mode==='pvp'?[[0,0],[0,1],[1,0],[1,1]]:[[0,0],[0,1]]);console.log(mode,count,'roles OK');}finally{for(const ws of clients)ws.close();}}
+console.log('2-player PVP rejected; 4-player PVP and 2-player co-op accepted.');

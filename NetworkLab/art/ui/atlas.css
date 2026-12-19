@@ -1,0 +1,186 @@
+/* Interactive chart. All hit targets use the same coordinates as the sea illustration. */
+body.voyage{margin:0;background:#00cbd9;overflow-x:hidden;color:#401152;--paper:#fff9ea;--grape:#411051;--rose:#ff1978;--bar:clamp(62px,5.75vw,100px)}
+.voyage::before,.voyage::after,.voyage main::before,.voyage main::after,.voyage main>header,.voyage .flow,#chapter-screen [hidden],#chapter-screen[hidden]{display:none!important}
+.voyage main{margin:0;max-width:none;width:100%;padding:0}
+#chapter-screen{font:400 16px var(--copy);text-align:center;letter-spacing:0}
+#chapter-screen button{cursor:pointer;appearance:none;border:0;padding:0;background:none;color:inherit;font:inherit}
+#chapter-screen :is(button,a):focus-visible{outline:4px solid #7800b5;outline-offset:3px}
+.voyage-head,.voyage-head nav,.party,#sailors,#sailors span,.chart-title,#invite,.pass #join{display:flex;align-items:center;justify-content:center}
+.voyage-head{position:relative;z-index:2;height:var(--bar);background:linear-gradient(110deg,#e1ffdb,#f0fff8,#bcf4dc);justify-content:space-between;padding:0 2vw;gap:1vw;box-shadow:0 3px 8px #07587d24}
+.wordmark,#chapter-screen #map-heading{font:400 clamp(29px,3.9vw,72px)/1 var(--title);white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.16em white;filter:drop-shadow(0 .06em var(--rose)) drop-shadow(0 .05em var(--grape));letter-spacing:-.035em;margin:0;color:var(--grape)}
+.wordmark{color:#f21b78;transform:rotate(-3deg);font-size:clamp(26px,3.5vw,68px)}
+.wordmark span{color:#7828c1}
+.voyage-head nav{gap:1vw;font:400 clamp(14px,1.55vw,31px) var(--title)}
+.voyage-head nav :is(span,button),#sailors span{background:#fafffd;border-radius:40px;box-shadow:inset 0 0 0 1px #a6d4be;white-space:nowrap}
+#chapter-screen nav button,.voyage-head nav span{padding:.38em .78em}
+#chapter-screen nav button{background:#fffbef}
+#edit-party:before,#sailors span:before,.port.done span:after,.port.locked span:after,.pass #join:after{content:"";display:inline-block;width:1.2em;height:1.2em;vertical-align:middle;background:url(Circle_On.png) center/contain no-repeat;margin-right:.28em}
+.voyage-head nav [aria-current],#chapter-label{color:white;background:linear-gradient(#9634cd,#6a129d);box-shadow:inset 0 -3px #521276}
+.voyage-head nav span:last-child{color:#79578b;background:#d8eae2}
+.party,#sailors{gap:.5vw}
+#sailors{max-width:23vw;flex-wrap:wrap}
+#sailors span{font:700 clamp(20px,2vw,40px)/1 Dongle,sans-serif;max-width:10vw;display:block;text-overflow:ellipsis;overflow:hidden;padding:.17em .38em .08em}
+#sailors:has(:nth-child(3)) span{font-size:clamp(16px,1.53vw,32px)}
+#sailors span:before{width:.73em;height:.83em;background:#fb244c;border-radius:60% 55% 38% 42%;box-shadow:inset 0 -3px #0002;vertical-align:-.04em}
+#sailors span:nth-child(2):before{background:#ffce00}
+#sailors span:nth-child(3):before{background:#19c58d}
+#sailors span:nth-child(4):before{background:#319bff}
+#chapter-screen #options{width:clamp(39px,4vw,80px);height:clamp(34px,3.2vw,64px);border-left:2px solid #dabdca;background:url(Settings.png) right center/75% auto no-repeat}
+.waters{height:max(calc(100dvh - var(--bar)),45vw);position:relative;background:url(atlas.webp) 0 100%/100% 111.4% no-repeat}
+.chart{position:absolute;inset:0 29.5% 0 0}
+.chart-title{position:absolute;left:2.5%;top:3%;gap:1.4vw;z-index:3}
+#chapter-screen #back-crew{background:var(--paper) url(Back.png) center/62% no-repeat;width:clamp(40px,4.8vw,84px);aspect-ratio:1;border-radius:50%;box-shadow:0 .35vw var(--rose),0 .55vw var(--grape)}
+#chapter-screen .port{position:absolute;display:flex;justify-content:center;align-items:flex-end;isolation:isolate;border-radius:48%;font:400 clamp(15px,1.87vw,36px)/1.16 var(--title)}
+#tutorial{left:3%;top:56%;width:32%;height:35%}
+#chapter1{left:15%;top:14%;width:40%;height:37%}
+#chapter2{left:58%;top:10%;width:41%;height:42%}
+.port span{position:relative;display:flex;align-items:center;gap:.22em;padding:.37em .65em;background:var(--paper);border:2px solid white;box-shadow:0 .14em var(--rose),0 .22em var(--grape);white-space:nowrap;border-radius:40px;transition:transform .15s}
+.port:hover span{transform:translateY(-4px)}
+.port.locked span{background:#f3eaff;color:#56366a}
+.port.done span:after,.port.locked span:after{margin:0}
+.port.locked span:after{background-image:url(Lock.png);width:1em;height:1em}
+.port[aria-pressed=true]:before{content:"";position:absolute;inset:40% -1% -8%;border:clamp(4px,.7vw,13px) solid #fff620;border-top-color:transparent;border-radius:50%;filter:drop-shadow(0 0 6px #fff733);pointer-events:none}
+.port[aria-pressed=true]:after{content:attr(data-pin);position:absolute;top:-6%;left:50%;transform:translateX(-50%);background:url(Pin.png) center/contain no-repeat;width:1.75em;height:2.15em;font-size:1.85em;line-height:1.75}
+#chapter2[aria-pressed=true] span:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#hint:not(:empty){position:absolute;bottom:6%;right:5%;padding:10px 18px;color:white;background:#451554;border-radius:32px;z-index:4}
+.pass{position:absolute;right:1.35%;width:28%;top:50%;transform:translateY(-50%);background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20460%20780%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20fill%3D%22%23fff8e9%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2212%22%20d%3D%22M38%207H422Q422%2039%20453%2039V407a29%2029%200%200%200%200%2058V741Q422%20741%20422%20773H38Q38%20741%207%20741V465a29%2029%200%200%200%200-58V39Q38%2039%2038%207Z%22/%3E%0A%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23431554%22%20stroke-width%3D%223%22%20d%3D%22M44%2012H416Q416%2044%20448%2044V402a34%2034%200%200%200%200%2068V736Q416%20736%20416%20768H44Q44%20736%2012%20736V470a34%2034%200%200%200%200-68V44Q44%2044%2044%2012Z%22/%3E%0A%3C/svg%3E%0A") center/100% 100% no-repeat;padding:2vw 2.4vw 2.5vw;filter:drop-shadow(0 .48vw var(--rose)) drop-shadow(0 .24vw #501354);font:400 1.85vw/1.2 var(--title)}
+#chapter-label{display:inline-block;padding:.25em .8em;border-radius:80px}
+#chapter-screen #chapter-title{font:400 3.25vw/1.15 var(--title);color:inherit;margin:.27em 0;letter-spacing:-.03em}
+.postcard{width:100%;aspect-ratio:1.84;border-radius:2vw;background:url(atlas.webp) 1.5% 88%/410% auto;box-shadow:inset 0 0 0 2px #42135522}
+[data-course=chapter1] .postcard{background-position:13% 41%;background-size:320%}
+[data-course=chapter2] .postcard{background-position:56.5% 32%;background-size:339%}
+#miles{margin:.55em 0}
+#chapter-screen #chapter-description{white-space:pre-line;font:400 1.9vw/1.24 var(--copy);color:inherit;margin:.45em 0 .7em}
+.perforation{border-top:.23vw dashed var(--grape);padding-top:1.3vw}
+.pass #join{padding:.22em 0 .46em;background:url(Pill_Gold.png) center/100% 100% no-repeat;font:400 3.6vw/1.3 var(--title);color:inherit;letter-spacing:0}
+.pass #join:after{background-image:url(Play.png);margin:0 0 0 .24em;width:.83em;height:.83em}
+.pass #join:active{background-image:url(Pill_Gold_Pressed.png)}
+#invite{gap:5px;margin:8px 0;flex-wrap:wrap;font:400 clamp(14px,1.15vw,24px) var(--copy)}
+#invite label{display:flex;align-items:center;gap:6px;white-space:nowrap;flex-basis:100%;color:inherit;margin:0;font-size:inherit}
+#invite input{min-width:0;padding:6px 8px;background:white;color:inherit;border:2px solid #b898de}
+#chapter-screen #invite button,#chapter-screen dialog button{background:#741eb3;color:white;border-radius:26px;padding:.44em .8em}
+#chapter-screen #message{min-height:0;color:#86104a;margin:0;overflow-wrap:anywhere;font:16px var(--copy)}
+.online .postcard{aspect-ratio:3.4}
+.online #chapter-description{display:none}
+#sailing-info{width:min(420px,92vw);background:var(--paper);border:4px solid white;color:var(--grape);border-radius:28px;font:18px var(--copy);padding:24px}
+#sailing-info p,#sailing-info h2{color:inherit}
+#sailing-info::backdrop{background:#25034299}
+@media(min-width:761px){
+ .waters{min-height:49vw}
+ .online .waters{min-height:max(48vw,470px)}
+ .port#tutorial[aria-pressed=true]:after{left:31%}
+}
+@media(max-width:760px) and (orientation:portrait), (max-width:620px){
+ body.voyage{--bar:96px}
+ .voyage-head{display:grid;grid-template-columns:auto 1fr;grid-template-rows:52px 38px;padding:0 3vw;gap:0}
+ .voyage-head nav{grid-row:2;grid-column:1/-1;gap:2.5vw}
+ .party{justify-self:end;gap:6px}
+ #sailors{max-width:46vw;gap:2px}
+ #sailors span{max-width:22vw;font-size:18px}
+ .waters{background:none;min-height:calc(100dvh - var(--bar));height:auto;padding-bottom:18px}
+ .chart{position:relative;width:100vw;height:79vw;background:url(atlas.webp) 0 bottom/142% 111.4% no-repeat}
+ .chart-title{gap:3vw}
+ #chapter-screen #map-heading{font-size:6.5vw}
+ #chapter-screen #back-crew{width:9vw}
+ #chapter-screen .port{font-size:clamp(12px,3.35vw,22px)}
+ #chapter1{top:17%;height:36%}
+ #tutorial[aria-pressed=true]:after{left:25%}
+ #chapter-screen .pass{position:relative;right:auto;top:auto;transform:none;margin:0 auto;width:94vw;padding:5vw 7vw 6vw;font-size:4.6vw;display:grid;grid-template-columns:43% 54%;gap:1vw 3%;align-items:center}
+ .pass .postcard{grid-column:1;grid-row:1/4;aspect-ratio:1.18;border-radius:4vw}
+ #chapter-screen #chapter-title{font-size:6vw;margin:0}
+ #chapter-label{font-size:3.8vw;justify-self:center}
+ #miles{margin:0;font-size:4.1vw}
+ #chapter-screen #chapter-description{font-size:4.1vw;margin:.4em 0;white-space:normal}
+ #chapter-description,#invite,#message,.perforation{grid-column:1/-1}
+ .perforation{padding-top:2vw;border-top-width:2px}
+ .pass #join{font-size:7vw;max-width:65vw;margin:auto}
+ #invite label{flex-basis:50%}
+ #invite{margin:4px 0}
+ #hint:not(:empty){font-size:14px;right:2%;bottom:7%}
+}
+@media(min-width:621px) and (max-height:520px) and (orientation:landscape){
+ body.voyage{--bar:48px}
+ .voyage-head nav{font-size:13px}
+ .waters{height:max(42vw,calc(100dvh - var(--bar)));min-height:0}
+ .pass{font-size:1.65vw;padding:1.6vw 2.2vw 2vw}
+ .postcard{aspect-ratio:2.6}
+ .online .postcard{display:none}
+ .online .waters{min-height:340px}
+ #chapter-screen #chapter-title{font-size:3vw}
+ #chapter-screen #chapter-description{font-size:1.7vw}
+ #chapter-screen .port{font-size:1.95vw}
+ #sailors span{font-size:16px}
+ #sailors:has(:nth-child(3)) span{font-size:14px}
+}
+
+#invite{padding-inline:6%}
+#sailors span{padding-bottom:.18em}
+#chapter-screen button:disabled,.pass #join[aria-disabled=true]{cursor:default}
+.port:disabled:hover span{transform:none}
+.pass #join[aria-disabled=true]{font-size:1em;filter:grayscale(.85);padding:1em 0 1.4em}
+.pass #join[aria-disabled=true]:after{display:none}
+.pass #join[role=button]{white-space:nowrap;font-size:1.25em;cursor:pointer}
+.pass #join[role=button][aria-disabled=true]{cursor:default}
+
+/* Chart navigation. Keep the route centered independently of crew size. */
+body.voyage{--bar:76px}
+.voyage-head{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+ padding:0 clamp(16px,2vw,40px);gap:12px;background:#e5fff1;
+ border-bottom:2px solid #95e4ce;box-sizing:border-box
+}
+.voyage-head .wordmark{justify-self:start;font-size:clamp(30px,2.5vw,42px);transform:rotate(-2deg) translateY(-2px)}
+.voyage-head nav{gap:12px;font:400 clamp(16px,1.25vw,21px)/1 var(--title);color:#69998c}
+#chapter-screen .voyage-head nav :is(button,span){
+ display:inline-flex;align-items:center;justify-content:center;height:44px;
+ padding:0 16px;background:none;box-shadow:none;color:#557369
+}
+#chapter-screen .voyage-head nav button{color:var(--grape)}
+#chapter-screen .voyage-head nav button:enabled:hover{background:#ffffffad}
+#chapter-screen .voyage-head nav [aria-current]{background:#8127be;color:white;box-shadow:inset 0 -3px #57167f}
+#edit-party:before{width:20px;height:20px;margin-right:7px}
+#chapter-screen .party{justify-self:end;gap:8px;min-width:0;max-width:100%}
+#chapter-screen .party #options,#chapter-screen .party button.map-music{
+ order:0;flex:none;box-sizing:border-box;width:42px;height:42px;padding:0;
+ background-color:#fff;border:1px solid #afdecc;box-shadow:0 2px #a8d8c6;
+ border-radius:50%
+}
+#chapter-screen .party #options{background-position:center;background-size:24px}
+#chapter-screen .party button.map-music.silent{background:#67248c;color:white}
+#chapter-screen .party button:hover{transform:translateY(-2px)}
+#chapter-screen .map-music span{display:none}
+#sailors{
+ min-width:0;max-width:none;flex-wrap:nowrap;gap:4px;
+ padding:0 12px;height:42px;border-radius:24px;background:#ffffffba;
+ box-shadow:inset 0 0 0 1px #afdecc
+}
+#sailors:empty{display:none}
+#sailors span,#sailors:has(:nth-child(3)) span{
+ min-width:0;max-width:120px;padding:0 3px;background:none;border-radius:0;
+ box-shadow:none;font:400 17px/1.5 Jua,sans-serif
+}
+#sailors span:before{width:13px;height:15px;margin-right:5px;vertical-align:-1px}
+@media(max-width:1100px){
+ body.voyage{--bar:64px}
+ .voyage-head nav{gap:5px}
+ #chapter-screen .voyage-head nav :is(button,span){padding:0 9px;height:38px}
+ #chapter-screen .party{gap:5px}
+ #sailors{padding:0 6px;gap:0;height:38px}
+ #sailors span,#sailors:has(:nth-child(3)) span{font-size:14px}
+ #sailors span:before{width:10px;height:12px;margin-right:3px}
+ #chapter-screen .party #options,#chapter-screen .party button.map-music{width:38px;height:38px}
+}
+@media(max-width:900px){
+ body.voyage{--bar:100px}
+ .voyage-head{grid-template-columns:auto minmax(0,1fr);grid-template-rows:52px 42px;gap:0 10px;padding:0 12px}
+ .voyage-head nav{grid-column:1/-1;grid-row:2;gap:8px}
+ .voyage-head .wordmark{font-size:26px}
+ #sailors:has(:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:12px;height:46px}
+ #sailors:has(:nth-child(3)) span{line-height:21px}
+}
+@media(max-width:380px){
+ .voyage-head{padding:0 7px;gap:0 5px}
+ .voyage-head .wordmark{font-size:21px}
+ .voyage-head nav{gap:3px;font-size:14px}
+ #chapter-screen .voyage-head nav :is(button,span){padding:0 6px}
+}

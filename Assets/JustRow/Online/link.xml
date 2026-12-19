@@ -1,0 +1,6 @@
+<linker>
+  <!-- CreatePrimitive adds this component internally before we remove it. -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+  </assembly>
+</linker>

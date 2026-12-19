@@ -1,0 +1,9 @@
+{
+  "name": "just-row-jua",
+  "main": "cloud-worker.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "assets": {"directory": "../Builds/OnlinePublic", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none"},
+  "durable_objects": {"bindings": [{"name":"ROOMS","class_name":"RowRoom"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["RowRoom"]}]
+}

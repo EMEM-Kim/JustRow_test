@@ -1,0 +1,17 @@
+{
+  "name": "just-row-bbosirak",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:web": "node NetworkLab/install-pages.mjs",
+    "prestart": "npm run prepare:web",
+    "start": "node NetworkLab/server.mjs",
+    "test": "node --test NetworkLab/*.test.mjs",
+    "package:web": "node NetworkLab/package-public.mjs wss://just-row-jua.kfri-2-kfri.workers.dev/rowing",
+    "test:web": "npm run prepare:web && node Tools/test-web.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.0"
+  }
+}

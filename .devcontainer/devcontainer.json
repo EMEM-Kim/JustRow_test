@@ -1,0 +1,11 @@
+{
+  "name": "JustRow web test",
+  "image": "node:24-bookworm",
+  "forwardPorts": [8791],
+  "portsAttributes": {
+    "8791": { "label": "JustRow", "onAutoForward": "notify" }
+  },
+  "containerEnv": { "ROW_SECURE_COOKIE": "1" },
+  "postCreateCommand": "npm ci && npm run prepare:web",
+  "postStartCommand": "nohup node NetworkLab/server.mjs >/tmp/justrow-server.log 2>&1 </dev/null &"
+}

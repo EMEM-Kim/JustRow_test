@@ -1,0 +1,256 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>그냥 저어 · 항해 지도</title><script>if(location.pathname==='/Jua'){const base=document.createElement('base');base.href='/Jua/';document.head.append(base);}</script>
+<link rel="stylesheet" href="art/ui/type.css">
+<link rel="stylesheet" href="art/ui/intro.css"><link rel="stylesheet" href="art/ui/sound.css"><link rel="stylesheet" href="art/ui/marina.css"><script defer src="art/ui/sound.js"></script></head><body class="opening">
+<section id="start-screen" aria-label="그냥 저어">
+ <h1 class="wordmark">그냥 <span>저어</span></h1>
+ <div class="cinema">
+  <video id="falls" muted playsinline preload="metadata" poster="art/ui/start.png" aria-label="폭포 앞에서 춤추는 네 친구">
+   <source src="art/ui/start.webm" type="video/webm">
+   <source src="art/ui/start.mp4" type="video/mp4">
+  </video>
+  
+ </div>
+ <button id="begin">게임 시작</button>
+ <button id="skip" hidden aria-keyshortcuts="Escape">스킵 <span aria-hidden="true">▶▶</span></button>
+</section>
+<main hidden>
+
+<div class="hud">
+ <button id="to-start" aria-label="시작 화면으로 돌아가기"><span class="wordmark">그냥<span>저어</span></span></button>
+ <div class="party"><button id="options" aria-label="설정" aria-haspopup="dialog"></button></div>
+</div>
+<section id="crew-screen">
+ <div class="board">
+  <h2 id="crew-heading" tabindex="-1">플레이 설정</h2>
+  <div class="tabs" role="group" aria-label="플레이 모드">
+   <button data-play="local">로컬</button><button data-play="online">온라인</button>
+  </div>
+  <div class="rules">
+   <select id="mode" aria-label="경기 방식"><option value="coop">협동</option><option value="pvp">2대2 대전</option></select>
+   <select id="players" aria-label="인원"><option value="2">2명</option><option value="4">4명</option></select>
+   <button id="control" type="button" aria-pressed="true" hidden>터치 조작</button>
+  </div>
+  <p><a id="account-link" href="records/account">개인 기록 · 로그인 / 회원가입</a></p><div id="nickname-fields"></div>
+  <button class="gold" id="choose-chapters">지도 보기 <span>➜</span></button>
+ </div>
+</section>
+<section id="chapter-screen" hidden>
+ <h2 id="map-heading" tabindex="-1">항해 지도</h2>
+ <div class="ocean" aria-hidden="true"></div>
+ <div class="deck"><button id="exit-map-room" hidden>방 나가기</button>
+  <div id="hint" role="status"></div>
+  <div id="message" role="status"></div>
+  <div id="invite"><label id="room-field">방 코드<input id="room" maxlength="32" autocomplete="off" aria-label="방 코드"></label>
+   <button id="copy">초대 링크 복사</button><button id="new">새 방</button></div>
+  <div class="dock">
+   <button id="back-crew" aria-label="플레이 설정으로 돌아가기">➜</button>
+   <div class="route-picker">
+    <button id="route" title="챕터 선택" aria-expanded="false" aria-controls="ports"><span id="chapter-title"></span></button>
+    <div id="ports" hidden><button id="tutorial">튜토리얼</button><button id="chapter1">세이렌 해협</button></div>
+   </div>
+   <div id="miles" aria-live="polite"></div>
+   <a class="gold" id="join" href="#">출항</a>
+  </div>
+ </div>
+</section>
+<dialog id="sailing-info"><h2>설정</h2><p id="crew-summary"></p><div id="sailors"></div><p id="mode-note"></p><p id="connection-note"></p>
+<div id="details"><h3 id="chapter-label"></h3><p id="chapter-description"></p><p id="chapter-steps"></p><button id="change-party">플레이 설정 변경</button></div>
+<p style="font:13px/1.45 Jua,sans-serif">인어 모델 · <a href="https://sketchfab.com/3d-models/mermaid-lowpole-45815482b608431a831f26561adcf13a" target="_blank" rel="noopener">mermaid (lowpole) — hasp</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 상체 추출 및 동작 수정<br>물보라 효과음 · ElevenLabs</p><button id="dismiss">닫기</button></dialog>
+</main><script>
+const $=id=>document.getElementById(id),prefix=location.pathname.startsWith('/Jua')?'/Jua/':'/';
+const movie=$('falls'),main=document.querySelector('main');
+const startScreen=$('start-screen'),skip=$('skip'),begin=$('begin');
+let introRun=0,stallTimer;
+function opening(show){
+ ++introRun;
+ clearTimeout(stallTimer);
+ movie.pause();
+ startScreen.classList.remove('screening');
+ skip.hidden=true;
+ begin.hidden=false;
+ document.body.classList.toggle('opening',show);
+ main.hidden=show;
+ startScreen.hidden=!show;
+ if(show&&movie.currentTime)movie.currentTime=0;
+}
+function finishIntro(){
+ if(skip.hidden)return;
+ opening(false);
+ $('crew-heading').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function watchLoad(){
+ clearTimeout(stallTimer);
+ if(!skip.hidden)stallTimer=setTimeout(finishIntro,10000);
+}
+begin.onclick=()=>{
+ if(!skip.hidden)return;
+ const run=++introRun;
+ startScreen.classList.add('screening');
+ begin.hidden=true;
+ skip.hidden=false;
+ skip.focus({preventScroll:true});
+ watchLoad();
+ if(movie.error){finishIntro();return;}
+ movie.muted=true;
+ movie.currentTime=0;
+ movie.play().catch(()=>{if(run===introRun)finishIntro();});
+};
+movie.onplaying=()=>clearTimeout(stallTimer);
+movie.onwaiting=watchLoad;
+movie.onended=movie.onerror=skip.onclick=finishIntro;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!skip.hidden){e.preventDefault();finishIntro();}
+});
+$('to-start').onclick=()=>{opening(true);begin.focus();};
+opening(!new URLSearchParams(location.search).has('setup'));
+const room=$('room'),players=$('players'),mode=$('mode'),play={value:'local'},join=$('join');
+const control=$('control');
+const mobile=matchMedia('(pointer:coarse), (max-width:660px)');
+function setControls(){
+ control.hidden=!mobile.matches;
+ control.value=mobile.matches&&sessionStorage.getItem('row-controls')!=='keyboard'?'touch':'keyboard';
+ control.setAttribute('aria-pressed',String(control.value==='touch'));
+ control.textContent=control.value==='touch'?'터치 ON':'터치 OFF';
+ control.setAttribute('aria-label','터치 조작');
+}
+setControls();
+mobile.addEventListener('change',()=>{setControls();update()});
+control.onclick=()=>{sessionStorage.setItem('row-controls',control.value==='touch'?'keyboard':'touch');setControls();update()};
+let chapter='tutorial',oldCount='',names=[];try{names=JSON.parse(sessionStorage.getItem('row-local-names')||'[]');}catch{}
+let progress={};
+try{
+ progress=JSON.parse(localStorage.getItem('just-row-chapters-v2')||'{}')||{};
+ const previous=JSON.parse(localStorage.getItem('just-row-chapters-v1')||'{}')||{};
+ if(previous.tutorial&&previous.chapter1&&previous.chapter2)progress.tutorial=true;
+}catch{}
+const deviceProgress={...progress};
+let accountMaps=null,accountName='';
+function personal(){return play.value==='local'&&mode.value==='coop'&&players.value==='2';}
+const chapters={
+ tutorial:['튜토리얼','튜토리얼','508m  ·  퀴즈 3개','항구에서 굽이치는 강을 지나\n세 개의 석문까지 한 번에!','출발 항구 → 굽이치는 강 → 첫 번째 석문'],
+ chapter1:['챕터 1','세이렌 해협','400m  ·  퀴즈 5개','노래가 들리면 세이렌 쪽 5번,\n반대쪽 1번을 저어 보세요!','세이렌의 노래 → 암초와 좁은 통로 → 정답 문']
+};
+const ports=Object.keys(chapters);
+let hintTimer;
+function applyLocks(){
+for(const [i,id] of ports.entries()){
+ const port=$(id),prev=ports[i-1],locked=i>0&&!progress[prev];
+ port.classList.toggle('done',!!progress[id]);
+ port.classList.toggle('locked',locked);
+ const reason=locked?chapters[prev][0]+' 완주 후 열려요':'';
+ port.setAttribute('aria-label',[...new Set(chapters[id].slice(0,2))].join(' ')+(reason?' · '+reason:progress[id]?' · 완주':''));
+ port.onclick=()=>{
+  clearTimeout(hintTimer);
+  $('hint').textContent=reason;
+  if(locked){picker(false);$('route').focus();hintTimer=setTimeout(()=>$('hint').textContent='',2800);return;}
+  choose(id);picker(false);$('route').focus();
+ };
+}
+}
+applyLocks();
+function choose(id){
+ if($(id).classList.contains('locked'))return;
+ chapter=id;
+ for(const k of ports)$(k).setAttribute('aria-pressed',String(k===id));
+ $('chapter-screen').dataset.course=id;
+ ['chapter-label','chapter-title','miles','chapter-description','chapter-steps'].forEach((key,i)=>$(key).textContent=chapters[id][i]);
+ update();
+}
+function renderNames(){const count=play.value==='local'?Number(players.value):1,key=play.value+count+control.value+mode.value;if(oldCount===key)return;if(oldCount.startsWith('local'))document.querySelectorAll('.nickname').forEach((e,i)=>names[i]=e.value);else if(oldCount)sessionStorage.setItem('row-nickname',document.querySelector('.nickname').value);oldCount=key;$('nickname-fields').replaceChildren();for(let i=0;i<count;i++){const label=document.createElement('label');if(play.value==='local')label.dataset.seat=i;label.textContent=play.value==='local'?`플레이어 ${i+1} · ${control.value==='touch'?(i%2?'오른쪽':'왼쪽'):['A','L','S','K'][i]+' 키'}`:'내 닉네임';const input=document.createElement('input');input.className='nickname';input.maxLength=12;input.placeholder=play.value==='local'?'플레이어 '+(i+1):'내 닉네임';input.setAttribute('aria-label',label.textContent);input.title=label.textContent;input.value=play.value==='online'?(sessionStorage.getItem('row-nickname')||''):(names[i]||'');label.append(input);$('nickname-fields').append(label);}}
+function update(){
+ progress=personal()?Object.fromEntries((accountMaps||[]).map(m=>[m.id,m.cleared])):deviceProgress;
+ if(!embedded){applyLocks();if($(chapter).classList.contains("locked")){choose("tutorial");}}
+ for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.play===play.value));const pvp=mode.value==='pvp',local=play.value==='local';players.disabled=pvp;players.options[0].disabled=pvp;if(pvp)players.value='4';renderNames();$('mode-note').textContent=control.value==='touch'?(local?'한 기기에서 각자 버튼을 톡톡 누르세요.':'각자 휴대폰으로 입장해 노 젓기 버튼을 누르세요.'):(local?'한 컴퓨터 · 플레이어마다 지정된 키로 조작':'각자 같은 방 코드로 접속');$('invite').hidden=local;$('chapter-screen').classList.toggle('online',!local);$('room-field').hidden=local;$('copy').hidden=local;$('new').hidden=local;$('connection-note').textContent=local?'인터넷 멀티 연결 없이 한 화면에서 플레이합니다. 대전은 화면을 좌우로 나눕니다.':'초대 링크를 공유하세요. 모두 입장하면 첫 입장자가 출항합니다.';const code=room.value.trim(),valid=local||/^[a-zA-Z0-9_-]{1,32}$/.test(code);join.href=valid?prefix+'client.html?'+new URLSearchParams({room:code,players:players.value,mode:mode.value,chapter,play:play.value,...(local?{control:control.value}:{}),...(personal()?{personal:1}:{})}):'#';$('message').textContent=valid?'':'방 코드는 영문·숫자·하이픈·밑줄만 사용할 수 있습니다.';return valid;}
+function saveNames(){sessionStorage.setItem('row-setup',JSON.stringify([play.value,mode.value,players.value]));const fields=[...document.querySelectorAll('.nickname')];const values=fields.map((e,i)=>e.value.trim()||(play.value==='local'?`플레이어 ${i+1}`:''));sessionStorage.setItem(play.value==='local'?'row-local-names':'row-nickname',play.value==='local'?JSON.stringify(values):values[0]);}
+function generate(){room.value=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();update();}
+room.oninput=update;players.onchange=update;mode.onchange=update;
+const tabs=document.querySelectorAll('[data-play]');
+for(const tab of tabs)tab.onclick=()=>{play.value=tab.dataset.play;update()};
+function picker(open){
+ $('ports').hidden=!open;
+ if(open)$('route').scrollIntoView({block:'nearest'});
+ $('route').setAttribute('aria-expanded',String(open));
+}
+$('route').onclick=()=>picker($('ports').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('.route-picker'))picker(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ports').hidden){picker(false);$('route').focus()}});
+$('new').onclick=generate;join.onclick=e=>{if(personal()&&!accountName){e.preventDefault();location.href=prefix+"records/account";return;}saveNames();if(!update())e.preventDefault();};$('copy').onclick=async()=>{if(!update())return;try{await navigator.clipboard.writeText(join.href);$('message').textContent='초대 링크 복사 완료';}catch{$('message').textContent=join.href;}};
+function showChapters(show){
+ document.body.classList.toggle('voyage',show);
+ $('hint').textContent='';
+ $('sailors').replaceChildren(...Array.from(document.querySelectorAll('.nickname'),(e,i)=>{
+  const tag=document.createElement('span');
+  tag.textContent=e.value.trim()||(play.value==='local'?'P'+(i+1):'나');
+  tag.title=tag.textContent;
+  if(play.value==='local' && tag.title==='플레이어 '+(i+1))tag.textContent='P'+(i+1);
+  return tag;
+ }));
+ saveNames();$('crew-screen').hidden=show;$('chapter-screen').hidden=!show;picker(false);$('crew-summary').textContent=(play.value==='local'?'로컬':'온라인')+' · '+(mode.value==='coop'?'협동':'2대2 대전')+' · '+players.value+'명';update();$(show?'map-heading':'crew-heading').focus();window.scrollTo(0,0);}
+$('choose-chapters').onclick=()=>showChapters(true);$('back-crew').onclick=()=>showChapters(false);
+$('options').onclick=()=>{
+ const setup=!$('crew-screen').hidden;
+ $('details').hidden=setup;
+ $('sailors').hidden=setup;
+ $('crew-summary').hidden=setup;
+ $('sailing-info').showModal();
+};
+$('dismiss').onclick=()=>$('sailing-info').close();
+$('change-party').onclick=()=>{$('sailing-info').close();showChapters(false);};
+const embedded=window.parent!==window&&new URLSearchParams(location.search).has('partyMap');
+const leftRoom=new URLSearchParams(location.search).has('left');
+const returning=!embedded&&new URLSearchParams(location.search).has('setup');
+if(returning){
+ try{
+ const [connection,rules,count]=JSON.parse(sessionStorage.getItem('row-setup')||'[]');
+ if(['local','online'].includes(connection)&&['coop','pvp'].includes(rules)&&['2','4'].includes(count)){
+ play.value=connection;mode.value=rules;players.value=count;
+ }
+ }catch{}
+}
+if(embedded){
+ document.body.classList.add('voyage');
+ $('chapter-screen').hidden=false;
+ $('invite').hidden=true;
+ $('options').hidden=true;
+ $('to-start').disabled=true;
+ $('join').removeAttribute('href');
+ $('back-crew').setAttribute('aria-label','현재 항해로 돌아가기');
+ $('back-crew').onclick=()=>parent.partyCommand('closeMap');
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')parent.partyCommand('closeMap')});
+ window.renderPartyMap=({choice,host,unlocked,roster})=>{
+  $('exit-map-room').hidden=host; $('exit-map-room').onclick=()=>parent.leaveRowRoom(); $('route').disabled=!host; $('back-crew').disabled=!host;
+  $('back-crew').hidden=!host;
+  $('sailors').replaceChildren(...roster.map(p=>{
+    const el=document.createElement('span');el.textContent=p.nickname;el.title=p.nickname;return el;
+  }));
+  for(const id of ports){
+   const available=unlocked.includes(id);
+   $(id).classList.toggle('locked',!available);
+   $(id).classList.toggle('done',unlocked.indexOf(id)>=0&&unlocked.indexOf(id)<unlocked.length-1);
+   $(id).disabled=!host||!available;
+   $(id).setAttribute('aria-label',chapters[id][0]+' '+chapters[id][1]+(available?'':' 잠김'));
+   $(id).onclick=()=>{picker(false);parent.partyCommand('pickMap',id)};
+  }
+  choose(choice);
+  $('join').removeAttribute('href');
+  $('join').setAttribute('role','button');
+  $('join').setAttribute('aria-disabled',String(!host));
+  $('join').tabIndex=host?0:-1;
+  $('join').textContent=host?'함께 이동':'방장 선택 중';
+  $('join').onclick=host?()=>parent.partyCommand('travel',choice):null;
+  $('join').onkeydown=e=>{if(host&&['Enter',' '].includes(e.key)){e.preventDefault();$('join').click()}};
+ };
+}else{
+fetch(prefix+'records/me').then(async res=>{
+ if(!res.ok)return;
+ const me=await res.json(),maps=await fetch(prefix+'records/maps');
+ if(!maps.ok)return;
+ accountMaps=await maps.json();accountName=me.name;
+ $('account-link').textContent=me.name+' · 개인 랭킹 / 계정';
+ update();
+}).catch(()=>{});
+generate();choose(ports.filter(id=>!$(id).classList.contains('locked')).pop());
+if(returning)showChapters(!leftRoom);
+}
+</script></body></html>

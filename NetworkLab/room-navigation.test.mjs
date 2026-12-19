@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {roomNavigation,roomView} from './room-navigation.mjs';
+import {makeRace} from './simulation.mjs';
+for(const [mode,n] of [['coop',2],['coop',4],['pvp',4]])test(mode+' '+n+' host-only navigation',()=>{
+ const room={race:makeRace(mode,n,'tutorial'),capacity:n,clients:new Map(Array.from({length:n},(_,i)=>[i,'crew'+i]))};
+ const send=(slot,type,chapter)=>roomNavigation(room,slot,{type,chapter});
+ const roster=[...room.clients];
+ send(1,'openMap');assert.equal(roomView(room).mapChoice,'');
+ send(0,'openMap');send(0,'pickMap','chapter1');assert.equal(room.mapChoice,'tutorial');
+ send(1,'closeMap');assert.equal(room.mapChoice,'tutorial');send(0,'closeMap');
+ room.race.winner=0;send(1,'next');assert.equal(room.race.chapter,'tutorial');
+ send(0,'next');assert.equal(room.race.chapter,'chapter1');
+ room.race.winner=0;send(0,'openMap');send(1,'pickMap','tutorial');assert.equal(room.mapChoice,'chapter1');
+ send(0,'pickMap','tutorial');send(1,'travel','tutorial');assert.equal(room.race.chapter,'chapter1');
+ room.clients.delete(n-1);send(0,'travel','tutorial');assert.equal(room.race.chapter,'chapter1');
+ room.clients.set(n-1,'crew'+(n-1));send(0,'travel','tutorial');assert.equal(room.race.chapter,'tutorial');
+ assert.equal(room.race.running,false);assert.deepEqual([...room.clients],roster);
+ send(0,'openMap');send(0,'pickMap','chapter1');send(0,'travel','chapter1');assert.equal(room.race.chapter,'chapter1');
+ assert.ok(roomView(room).unlocked.includes('chapter1'));
+});

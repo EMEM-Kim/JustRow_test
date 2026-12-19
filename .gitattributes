@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.fbx binary
+*.wasm binary
+*.data binary
+*.bytes binary
+*.woff2 binary
+*.ttf binary
+*.mp3 binary
+*.png binary
+*.webp binary
+*.mp4 binary
+*.webm binary
+*.docx binary
+*.pdf binary
+Builds/Web/Build/* -text

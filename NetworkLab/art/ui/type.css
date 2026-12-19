@@ -1,0 +1,38 @@
+@font-face{font-family:Bagel;src:url("../../fonts/BagelFatOne-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Jua;src:url("../../fonts/Jua-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Dongle;src:url("../../fonts/Dongle-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{--copy:Jua,"Malgun Gothic",sans-serif;--title:Bagel,var(--copy);--ink:#421355}
+html body,body label,body select,body input,body p,body .note,body .steps,body .badge,body .eyebrow,body #play-settings,body [id^="question"],body [id^="options"] *,body #lesson,body #network-status{font-family:var(--copy);font-weight:400;font-synthesis:none}
+body header h1,body h2,body .island strong,body .map::before,body button:not(.island),body .actions :is(a,button),body .chapterbar :is(b,a),body #play-settings h2,body .resultcard :is(button,a),body #local-controls button[data-seat],body #row[data-seat],body .flow span[aria-current]{font-family:var(--title);font-weight:400;letter-spacing:0}
+body header h1{transform:rotate(-3deg);paint-order:stroke fill;-webkit-text-stroke:.115em #fffbea;filter:drop-shadow(0 .075em 0 var(--ink));line-height:1.22;letter-spacing:-.03em}
+body header h1 span:nth-child(-n+2){color:#ee196f}
+body header h1 span:nth-child(n+3){color:#8024c0}
+body #nickname-fields input.nickname,body #nickname,body #nameplates .nameplate{font-family:Dongle,var(--copy);font-weight:700;letter-spacing:0}
+body #nickname-fields input.nickname,body #nickname{font-size:28px;line-height:1.05;padding:6px 10px;height:46px}
+body #nickname-fields input.nickname::placeholder,body #nickname::placeholder{font:400 15px var(--copy)}
+body #nameplates .nameplate{font-size:23px;line-height:1;padding:1px 8px 0;background:#fff9e7;color:var(--ink);border-radius:20px;box-shadow:0 0 0 2px white,0 4px var(--ink)}
+body.touch #nameplates .nameplate{font-size:19px;padding:1px 4px}
+@media(max-height:520px){body.touch #nameplates .nameplate{font-size:17px;padding:0 3px}}
+body #choose-chapters,body .actions #join,body #manual,body #retry,body #next{background:transparent url(Pill_Gold.png) center/100% 100% no-repeat;color:var(--ink);border:none;box-shadow:none;border-radius:0;padding:16px 28px 22px;line-height:1.2;font-size:21px}
+body #choose-chapters:active,body .actions #join:active,body #manual:active,body #retry:active,body #next:active{background-image:url(Pill_Gold_Pressed.png);transform:none}
+body #choose-chapters{width:min(100%,290px);font-size:24px}
+body #manual{font-size:17px;padding:12px 18px 16px}
+body #copy::before,body .actions #join::after{content:"";display:inline-block;vertical-align:middle;width:1em;height:1em;background:center/contain no-repeat url(Copy.png);margin-right:6px}
+body #copy::before{filter:brightness(0) invert(1)}
+body .actions #join::after{background-image:url(Play.png);margin:0 0 0 8px}
+body #chapter-screen .lower .card{background:transparent;border:solid transparent;border-width:17px 29px 22px;border-image:url(ChapterTicket.png) 34 58 44 58 fill stretch;box-shadow:none;padding:12px 6px;min-width:0}
+body #chapter-screen .card h2{color:var(--ink);font-size:clamp(21px,3vw,29px)}
+body #chapter-screen .card p{line-height:1.5}
+body #chapter-screen .island strong{color:var(--ink);background:transparent url(IslandLabel.png) center/100% 100% no-repeat;padding:10px 14px 16px;box-shadow:none}
+body #chapter-screen .badge.cleared{background:#fff9e7 url(Check_Green.png) 6px center/18px no-repeat;color:#126440;padding-left:26px}
+body #local-controls button[data-seat]::before,body #row[data-seat]::before{background:transparent url(Paddle.png) center/contain no-repeat;box-shadow:none;width:18px;height:18px}
+body #local-controls button[data-seat],body #row[data-seat]{border-radius:36px;border:3px solid #fff9e7;box-shadow:0 4px var(--ink)}
+body #local-controls button[data-seat="0"],body #row[data-seat="0"]{background:#f52369;color:white}
+body #local-controls button[data-seat="0"]::before,body #row[data-seat="0"]::before{background-image:url(Paddle_White.png)}
+body #local-controls button[data-seat="1"],body #row[data-seat="1"]{background:#ffcf16;color:var(--ink)}
+body #local-controls button[data-seat].pulse,body #row[data-seat].pulse{box-shadow:0 1px var(--ink);filter:brightness(.89)}
+@media(max-height:520px),(max-width:520px){
+ body #manual{font-size:14px;padding:9px 10px 12px}
+ body #chapter-screen .lower .card{border-width:13px 22px 17px}
+ body #chapter-screen .island strong{font-size:15px;padding:9px 7px 13px}
+}

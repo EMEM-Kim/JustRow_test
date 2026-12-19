@@ -1,0 +1,529 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>그냥 저어 · 플레이</title><link rel="stylesheet" href="art/ui/sound.css"><script defer src="art/ui/sound.js"></script>
+<style>[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#132f35;color:#fff;font:15px system-ui}header{height:38px;padding:8px 12px}canvas{display:block;width:100%;height:calc(100vh - 76px);background:#172e36}footer{height:38px;display:flex;align-items:center;gap:12px;padding:4px 12px}button{background:#fdb665;border:0;border-radius:5px;padding:6px 10px;cursor:pointer}#error{color:#ffb3a3}a{color:#a5e4ff}</style>
+<style>
+#map-link[aria-disabled=true],#result-map[aria-disabled=true],#result button:disabled{opacity:.53;cursor:not-allowed;box-shadow:none}
+#party-wait{font:18px Jua,sans-serif;color:#5b218e}
+#party-map{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;margin:0;background:#00cbd9}
+#party-map iframe{display:block;width:100%;height:100%;border:0}
+</style>
+<dialog id="leave-confirm" aria-labelledby="leave-label"><h2 id="leave-label">방을 나갈까요?</h2><p>나만 플레이 설정으로 돌아가요.<br>빈자리가 생기면 항해가 일시 정지돼요.</p><button id="stay">계속하기</button> <button id="exit">나가기</button></dialog>
+<dialog id="party-map" aria-label="함께 보는 항해 지도"></dialog>
+<header><span id="network-status">Unity 웹 빌드 불러오는 중…</span> <span id="error"></span><button id="settings-open" aria-label="설정 및 친구 초대" title="설정 및 친구 초대" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></svg></button></header>
+<style>
+header{padding-right:48px!important}#settings-open{position:fixed;right:8px;top:2px;width:32px;height:30px;display:grid;place-items:center;padding:3px;background:#8232cb;box-shadow:none;z-index:4}
+#play-settings{width:min(440px,calc(100% - 28px));max-height:90dvh;overflow:auto;border:4px solid white;border-radius:24px;padding:24px;background:#fffdf1;color:#443060;box-shadow:0 12px 45px #39204c44;font-family:inherit}
+#leave-confirm{border:3px solid white;border-radius:22px;background:#fff9ea;color:#421355;text-align:center;padding:24px}#leave-confirm::backdrop{background:#30133588}#exit{background:#a72e54}#leave-room{background:#a72e54;color:white;display:block;width:100%;padding:12px;margin:12px 0;box-shadow:0 3px #691438}#leave-room[hidden]{display:none}#play-settings::backdrop{background:#39204c80}#play-settings h2{margin:0;font-family:Jua,sans-serif;font-size:26px;color:#8232cb}.settings-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}#settings-close{background:#8232cb;box-shadow:none}#play-settings p{line-height:1.6}#invite-room{display:block;background:#fff1b5;border-radius:12px;padding:12px;font-weight:700;overflow-wrap:anywhere}#invite-link{width:100%;margin:8px 0 12px;padding:12px;border:2px solid #cfb8e8;border-radius:10px;background:white;color:#443060;font:14px system-ui}#invite-copy{width:100%;padding:12px;background:#22bb6e;box-shadow:0 3px #179151}#invite-feedback{min-height:24px;color:#6633a0;font-size:14px;margin-bottom:0}.settings-note{font-size:13px;color:#786580}#play-settings :focus-visible,#settings-open:focus-visible{outline:3px solid #ed4081;outline-offset:3px}
+</style>
+<dialog id="play-settings" aria-labelledby="settings-title"><div class="settings-heading"><h2 id="settings-title">설정 · 친구 초대</h2><button id="settings-close" aria-label="설정 닫기">닫기 ✕</button></div><p id="settings-room-state"></p><section id="online-invite"><span id="invite-room"></span><p>나간 친구도 이 링크로 다시 입장할 수 있어요.</p><label for="invite-link">현재 방 초대 링크</label><input id="invite-link" readonly spellcheck="false"><button id="invite-copy">초대 링크 복사</button><p id="invite-feedback" role="status" aria-live="polite"></p><p class="settings-note">빈자리가 있을 때 입장할 수 있어요. 팝업을 열어도 온라인 항해는 계속됩니다.</p></section><button id="leave-room" hidden>방 나가기</button><p id="local-invite-note" hidden>로컬 플레이는 한 기기에서 함께하는 모드예요. 다른 기기의 친구를 초대하려면 항해 지도에서 온라인 플레이로 방을 만들어 주세요.</p><p style="font:13px/1.45 Jua,sans-serif">인어 모델 · <a href="https://sketchfab.com/3d-models/mermaid-lowpole-45815482b608431a831f26561adcf13a" target="_blank" rel="noopener">mermaid (lowpole) — hasp</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 상체 추출 및 동작 수정<br>물보라 효과음 · ElevenLabs</p></dialog>
+<style>html,body{height:100%;overflow:hidden}footer{font-size:12px;white-space:nowrap;overflow:hidden}footer button{flex-shrink:0}footer span{overflow:hidden;text-overflow:ellipsis}</style>
+<style>header{height:34px;font-size:12px}.chapterbar{height:58px;padding:7px 12px;background:#214b50;display:flex;align-items:center;justify-content:space-between;gap:12px}.chapterbar b{color:#f4d78c}.chapterbar p{margin:3px 0;font-size:13px;color:#d6e6dd}.chapterbar a{font-size:12px;white-space:nowrap}canvas{height:calc(100vh - 130px)}#result{position:fixed;inset:0;display:grid;place-items:center;background:#082a32aa;z-index:3}#result[hidden]{display:none}.resultcard{background:#143c42;border:1px solid #94b5a3;border-radius:20px;padding:28px;max-width:440px;width:90%;box-shadow:0 20px 80px #0008}.resultcard h2{color:#f4d78c;font-size:28px}.resultcard p{line-height:1.7}.resultcard button,.resultcard a{display:inline-block;margin:5px;padding:12px;border-radius:6px;text-decoration:none}.resultcard a{background:#2d5860;color:white}</style>
+<style>
+#nameplates .nameplate{white-space:nowrap;width:max-content}
+#song-ui{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:6;background:#fff9de;color:#28154b;border:3px solid #fff;border-radius:19px;box-shadow:0 5px #492965;padding:9px 16px;text-align:center;font:18px Jua,sans-serif;max-width:94vw;width:max-content}
+#song-ui.playing{pointer-events:none;top:auto;bottom:18%;background:#ffdf5c}
+#song-ui b{display:block;color:#7425ae}
+#song-ui button{background:#fff;color:#47205e;border:2px solid #744091;padding:7px 15px;border-radius:14px;margin:5px;font:17px Jua,sans-serif}
+#song-ui button[aria-pressed=true]{background:#782acc;color:white}
+#song-ui small{display:block;font-size:14px}
+@media(max-width:700px),(max-height:570px){#song-ui{font-size:15px;padding:5px 9px;top:28%}#song-ui.playing{bottom:24%}#song-ui small{font-size:12px}}
+</style>
+<section id="song-ui" hidden><b id="song-title"></b><div id="song-controls"><button id="easy">쉬움</button><button id="normal">보통</button></div><small id="song-guide"></small></section>
+<div class="chapterbar"><div><b id="chapter-name">항해 준비</b><p id="lesson">모두 입장하면 출항하세요.</p></div><div id="distance"></div><a id="map-link" aria-disabled="true">항해 지도</a></div>
+<div id="result" hidden><section class="resultcard"><small id="result-kind">항해 기록</small><h2 id="result-title">완주!</h2><p id="result-text"></p><button id="next" hidden>챕터 1로 함께 이동</button><button id="resume" hidden>체크포인트 재시작</button><p id="party-wait" hidden>방장이 다음 항해를 선택하면 함께 이동해요.</p><div id="feedback"></div><div id="review"></div><button id="retry">다시 도전</button><a id="result-map" aria-disabled="true">항해 지도</a></section></div>
+<style>
+body{background:#e7f8fc;color:#443060;font-family:ui-rounded,"Malgun Gothic",system-ui,sans-serif}header{background:#fff9e7;color:#654785}.chapterbar{background:#fff1b5;border-top:2px solid #f2c51d;border-bottom:3px solid #efc650}.chapterbar b{color:#8232cb}.chapterbar p{color:#765a43;font-weight:700}.chapterbar a{background:#8232cb;color:white;text-decoration:none;padding:8px 12px;border-radius:13px;font-weight:700}footer{background:#fff9e7}button{background:#f4850b;color:white;font-weight:800;border:2px solid white;border-radius:10px;box-shadow:0 2px 0 #c3731f}button:disabled{opacity:.45;cursor:default}#auto{background:#8232cb;box-shadow:0 2px 0 #5d2394}#result{background:#59308266}.resultcard{background:#fffdf1;color:#443060;border:5px solid white;border-radius:32px;box-shadow:0 10px 0 #8232cb55;text-align:center}.resultcard::before{content:"★ ★ ★";font-size:42px;letter-spacing:7px;color:#f2c51d;text-shadow:0 3px #f4850b}.resultcard h2{color:#8232cb;font-size:30px;letter-spacing:-1px}.resultcard p{color:#6d587b}.resultcard small{display:block;font-weight:800;color:#ed4081}.resultcard button{background:#22bb6e;border-radius:16px;box-shadow:0 4px 0 #179151}.resultcard a{background:#8232cb;color:white;border:2px solid white;border-radius:16px;box-shadow:0 4px 0 #5b2296}#retry{background:#f4850b;box-shadow:0 4px 0 #c3731f}
+</style><style>h1,h2,.island strong,.map::before,.resultcard button,.resultcard a,.actions a,.actions button,.chapterbar b{font-family:Jua,"Malgun Gothic",sans-serif;font-weight:400}h1{letter-spacing:-2px}.island strong{font-size:24px}.actions a,.actions button{font-size:18px}</style><style>#quiz-panel,#quiz-panel-blue{position:fixed;top:100px;left:50%;transform:translateX(-50%);width:min(580px,60%);background:#fff9e7ed;border:3px solid white;border-radius:16px;padding:10px;text-align:center;pointer-events:none}#question{font-weight:bold;margin:5px}#options,#options-blue{display:flex;gap:8px;justify-content:center}#options span,#options-blue span{padding:7px 15px;border-radius:8px;color:white;background:#8232cb}#options span+span,#options-blue span+span{background:#ed4081}#quiz-hint{font-size:12px;margin-top:5px}#review{text-align:left;font-size:13px;max-height:230px;overflow:auto}.resultcard{max-width:580px;max-height:90vh;overflow:auto}#name-entry{position:fixed;inset:0;background:#fff9e7;z-index:10;display:grid;place-items:center}#name-entry form{display:grid;gap:20px;padding:35px;background:white;border-radius:25px}#name-entry input{font:inherit;padding:12px}#local-controls{display:flex;gap:5px}@media(max-width:700px){#quiz-panel,#quiz-panel-blue{top:180px;width:94%;font-size:12px}.chapterbar p{font-size:11px}}</style><style>#nameplates{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}.nameplate{position:absolute;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fffdf0ed;color:#443060;border:2px solid white;border-radius:12px;padding:3px 7px;font:13px Jua,"Malgun Gothic",sans-serif;box-shadow:0 2px 3px #0002;transform:translate(-95%,-100%)}.nameplate.right{transform:translate(-5%,-100%)}.nameplate.mine{border-color:#8232cb}.nameplate.blue{background:#d8f0ff}.nameplate.orange{background:#ffdfb7}</style>
+<div id="name-entry" hidden><form id="name-form"><h2>닉네임</h2><input id="nickname" maxlength="12" required placeholder="최대 12자" aria-label="닉네임"><button>입장</button></form></div>
+<div id="nameplates" aria-label="캐릭터 닉네임"></div><section id="quiz-panel" hidden><small id="quiz-count"></small><p id="question"></p><div id="options"></div><div id="quiz-hint"></div></section>
+<section id="quiz-panel-blue" hidden><small id="quiz-count-blue"></small><p id="question-blue"></p><div id="options-blue"></div><div id="quiz-hint-blue"></div></section><canvas id="unity-canvas" tabindex="0"></canvas>
+<style>
+.touch{--bottom:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px)}
+.touch body{height:100dvh;display:flex;flex-direction:column;padding:var(--top) env(safe-area-inset-right,0px) var(--bottom) env(safe-area-inset-left,0px);background:#e7f8fc}
+.touch header,.touch .chapterbar,.touch footer{flex:none}
+.touch header{height:40px;display:flex;align-items:center;white-space:nowrap;font-size:12px}
+.touch #settings-open{top:calc(var(--top) + 1px);height:38px;width:44px;right:max(6px,env(safe-area-inset-right))}
+.touch .chapterbar{height:60px;gap:5px;padding:4px 9px}
+.touch .chapterbar p{font-size:11px;margin:1px 0}
+.touch .chapterbar a{padding:10px}
+.touch #unity-canvas{flex:1 1 0;height:0;min-height:0;max-height:94vw;margin:auto;touch-action:none}
+.touch footer{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px 10px 12px;overflow:visible}
+.touch footer button{font:18px Jua,sans-serif;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .08s}
+.touch #local-controls,.touch #row{grid-column:1/-1;display:flex;gap:7px;justify-content:center}
+.touch #local-controls:empty,.touch #my-role{display:none}
+.touch #local-controls button,.touch #row{flex:1;min-height:72px;padding:6px 2px;background:#007ab4;box-shadow:0 4px #005586;border-radius:20px;font-size:clamp(16px,4.8vw,22px);align-items:center}
+
+
+
+.touch footer button:active,.touch footer button.pressed{transform:translateY(3px);filter:brightness(1.22)}
+.touch .nameplate{font-size:11px;max-width:22vw;padding:2px 4px}
+.touch #quiz-panel,.touch #quiz-panel-blue{top:calc(var(--top) + 100px)!important;width:96%;font-size:13px;padding:5px;z-index:2}
+.touch #question,.touch #question-blue{margin:2px;font-weight:700}
+.touch #options span,.touch #options-blue span{padding:4px 8px}
+.touch #quiz-hint,.touch #quiz-hint-blue{display:none}
+.touch .resultcard{max-height:90dvh;padding:14px}
+.touch #nickname,.touch #invite-link{font-size:16px;min-width:0}
+.touch #name-form{max-width:94vw}
+@media(orientation:portrait){
+ .touch.split #unity-canvas{max-height:67vw}
+ .touch.split #quiz-panel,.touch.split #quiz-panel-blue{font-size:11px}
+ .touch.split #options,.touch.split #options-blue{flex-wrap:wrap;gap:2px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .touch header{height:38px;padding:4px 6px;max-width:39%;font-size:10px;overflow:hidden}
+ .touch .chapterbar{position:absolute;top:var(--top);left:39%;right:calc(54px + env(safe-area-inset-right));height:38px;border:0;padding:2px 6px;font-size:12px}
+ .touch .chapterbar p{font-size:10px}
+ .touch .chapterbar a{padding:6px;font-size:11px}
+ .touch footer{display:flex;gap:5px;padding:5px 8px 8px}
+ .touch footer button{font-size:15px;min-height:44px;padding:5px}
+ .touch #local-controls,.touch #row{flex:1}
+ .touch #local-controls button,.touch #row{min-height:48px;font-size:16px;border-radius:13px}
+ .touch #quiz-panel,.touch #quiz-panel-blue{top:calc(var(--top) + 38px)!important;max-width:62%;font-size:11px;padding:2px}
+ .touch #quiz-count,.touch #quiz-count-blue{display:none}
+ .touch .nameplate{font-size:10px;padding:1px 3px;max-width:14vw}
+}
+</style><style>
+[data-seat="0"]{--seat:#ef3547;--paper:#ffe5e8}
+[data-seat="1"]{--seat:#f7bd09;--paper:#fff1ae}
+[data-seat="2"]{--seat:#fa771c;--paper:#ffe4cc}
+[data-seat="3"]{--seat:#20b46a;--paper:#d2f6e5}
+
+#local-controls button[data-seat],#row[data-seat]{background:var(--paper);border-color:var(--seat);color:#322749;box-shadow:0 3px var(--seat);font-family:Jua,sans-serif}
+#local-controls button[data-seat]::before,#row[data-seat]::before{content:'';display:inline-block;vertical-align:middle;width:12px;height:15px;margin-right:5px;background:var(--seat);border-radius:9px 9px 5px 5px;box-shadow:inset 0 -3px #0001}
+#local-controls button[data-seat].pulse,#row[data-seat].pulse{transform:translateY(3px);box-shadow:0 0 0 3px var(--seat);background:white}
+#nameplates .nameplate{background:var(--paper);border-color:var(--seat)}
+#nameplates .mine{background:#fff;color:#352454;box-shadow:0 0 0 2px white}
+#nameplates .mine::before{content:'▼ ';color:#6b20bf}
+#distance{flex:0 0 auto;margin-left:auto;text-align:center;font:15px Jua,sans-serif;white-space:nowrap;color:#51366b}
+#distance:empty{display:none}
+#distance progress{width:100%;min-width:58px;display:block;height:7px;accent-color:#139965}
+#feedback{margin:10px auto 16px;font:18px Jua,sans-serif;color:#176349;background:#ddf8e6;padding:10px;border-radius:14px}
+#feedback:empty{display:none}
+.touch #distance{font-size:12px}
+.touch #distance progress{min-width:42px}
+.touch #local-controls button{min-width:0}
+.touch #quiz-panel,.touch #quiz-panel-blue{z-index:2}
+.touch #nameplates{z-index:1}
+.touch.split #local-controls button[data-seat]{font-size:15px}
+@media(max-width:520px){.touch .chapterbar b{font-size:13px}.touch .chapterbar a{font-size:11px;padding:8px}.touch #local-controls button[data-seat]::before{display:none}}
+@media(orientation:landscape) and (max-height:600px){.touch .chapterbar{left:33%}.touch header{max-width:33%}.touch .chapterbar p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0}.touch .chapterbar>div:first-child{min-width:0}}
+</style><style>
+#beats{display:none}
+#rejoin{position:fixed;inset:auto 8px 16px;max-width:460px;margin:auto;padding:16px;border:3px solid #fff;border-radius:18px;background:#fff6d5;box-shadow:0 5px 20px #36245133;z-index:6;text-align:center}
+#rejoin button{display:block;margin:12px auto 0;font:18px Jua,sans-serif;min-height:44px}
+.touch header{overflow:hidden;text-overflow:ellipsis}
+.touch #network-status{overflow:hidden;text-overflow:ellipsis}
+.touch #row{white-space:normal}
+.touch #row[data-seat]{display:flex;align-items:center;justify-content:center}
+.touch.split #local-controls button[data-seat]{border-top-width:5px}
+.touch #name-entry form{width:min(340px,92vw)}
+.touch #name-entry input{width:100%}
+.touch #result .resultcard{overscroll-behavior:contain}
+@media(orientation:portrait){
+ .touch body{background:linear-gradient(#e2f9ff,#b8eced)}
+ .touch #unity-canvas{border-radius:15px;outline:none;box-shadow:0 5px 0 #58b7c633}
+ .touch #beats{display:flex;justify-content:center;align-items:center;gap:12px;height:62px;flex:none;color:#16465b;font:16px Jua,sans-serif}
+ .touch #beats span{background:#ffffffb8;border:2px solid white;padding:7px 12px;border-radius:22px}
+ .touch #beats span::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;background:#99bfc9;margin-right:6px}
+ .touch #beats .lit::before{background:#169761;box-shadow:0 0 0 5px #17b26936}
+ .touch footer{border-radius:22px 22px 0 0}
+ .touch .chapterbar{margin-bottom:4px}
+ .touch #quiz-panel,.touch #quiz-panel-blue{font-size:12px}
+}
+@media(max-height:700px){.touch #beats{display:none}}
+</style>
+<link rel="stylesheet" href="art/ui/type.css">
+<section id="rejoin" hidden role="alert">방 연결이 끊겼습니다. 빈자리가 있으면 같은 방에 다시 입장할 수 있어요.<button id="reconnect">다시 연결</button></section><div id="beats" aria-label="노를 저은 횟수"><span id="port"></span><span id="starboard"></span></div><footer><button id="manual">출항</button><button id="auto">자동 시연</button><button id="row">노 젓기 [Space]</button><span id="local-controls"></span><span id="my-role">화면을 클릭하고 Space로 노를 저으세요.</span></footer>
+<script src="Build/Web.loader.js"></script><script type="module">
+import './local-play.mjs';
+const $=id=>document.getElementById(id),invite=new URL(location.href),local=invite.searchParams.get('play')==='local';
+if(invite.searchParams.get('chapter')==='chapter2'){
+ invite.searchParams.set('chapter','tutorial');history.replaceState(null,'',invite);
+}
+if(invite.searchParams.get('mode')!=='coop'&&invite.searchParams.get('players')!=='4'){invite.searchParams.set('players','4');history.replaceState(null,'',invite);}
+const touch=matchMedia('(pointer:coarse), (max-width:660px)').matches && ((local&&invite.searchParams.get('control'))||sessionStorage.getItem('row-controls')||'touch')==='touch';
+document.documentElement.classList.toggle('touch',touch);
+function paddle(button,command){
+ let timer;
+ const send=()=>{button.classList.add('pulse');clearTimeout(timer);timer=setTimeout(()=>button.classList.remove('pulse'),115);command()};
+ button.onclick=event=>{if(!touch||event.detail===0)send()};
+ if(!touch)return;
+ button.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  event.preventDefault();
+  button.setPointerCapture(event.pointerId);
+  button.classList.add('pressed');
+  send();
+ });
+ button.addEventListener('lostpointercapture',()=>button.classList.remove('pressed'));
+ button.oncontextmenu=e=>e.preventDefault();
+}
+if(touch){
+ $('row').textContent='노 젓기';
+ $('row').hidden=local;
+ $('beats').hidden=true;
+}
+const settings=$('play-settings');
+function refreshInvite(){
+ const current=new URL(location.href),link=new URL(current.pathname,current.origin);
+ for(const key of ['room','players','mode','chapter'])if(current.searchParams.has(key))link.searchParams.set(key,current.searchParams.get(key));
+ link.searchParams.set('room',current.searchParams.get('room')||'demo');link.searchParams.set('play','online');
+ $('invite-link').value=link.href;$('invite-room').textContent='방 코드 · '+link.searchParams.get('room');
+ $('online-invite').hidden=local;$('local-invite-note').hidden=!local;
+ if(!$('settings-room-state').textContent)$('settings-room-state').textContent=local?'로컬 플레이':'온라인 방 연결 중…';
+}
+$('settings-open').onclick=()=>{refreshInvite();$('invite-feedback').textContent='';settings.showModal();};
+$('settings-close').onclick=()=>settings.close();
+settings.addEventListener('click',e=>{if(e.target!==settings)return;const r=settings.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)settings.close();});
+for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{if(settings.open||document.getElementById('party-map').open)e.stopImmediatePropagation();},true);
+$('invite-link').onclick=()=> $('invite-link').select();
+$('invite-copy').onclick=async()=>{refreshInvite();try{await navigator.clipboard.writeText($('invite-link').value);$('invite-feedback').textContent='복사했어요! 친구에게 링크를 보내주세요.';}catch{$('invite-link').focus();$('invite-link').select();$('invite-feedback').textContent='자동 복사가 안 됐어요. 선택된 링크를 Ctrl+C로 복사해 주세요.';}};
+window.rowNickname=sessionStorage.getItem('row-nickname')||'';
+if(!local){$('name-entry').hidden=false;$('nickname').value=window.rowNickname;await new Promise(resolve=>{$('name-form').onsubmit=e=>{e.preventDefault();const name=$('nickname').value.trim();if(!name){$('nickname').value='';$('nickname').reportValidity();return;}window.rowNickname=name;sessionStorage.setItem('row-nickname',name);$('name-entry').hidden=true;resolve();};});}
+const split=local&&invite.searchParams.get('mode')==='pvp';if(split){document.documentElement.classList.add('split');$('quiz-panel').style.cssText='left:25%;width:46%;top:230px';$('quiz-panel-blue').style.cssText='left:75%;width:46%;top:230px';}
+const canvas=$('unity-canvas');let mySlot=-1,lastChapter='',saved='',rosterKey='',reviewKey='';
+// Keep recovery outside Unity: the render loop can stop after GPU loss.
+let sailed=false, failed=false;
+const retryKey='row:graphics-retry:'+location.pathname+location.search;
+function renderFailure(reason, lost=false){
+ console.error('Unity player failure',reason);
+ if(failed)return true;
+ failed=true;
+ const panel=document.createElement('dialog');
+ panel.style.cssText='width:min(90vw,390px);border:2px solid #50216b;border-radius:20px;padding:22px;background:#fff9e8;color:#381b50;font:18px Jua,sans-serif';
+ const title=document.createElement('strong'),note=document.createElement('p'),retry=document.createElement('button');
+ title.textContent=lost?'게임 화면 연결이 끊겼어요':'게임 화면을 불러오지 못했어요';
+ note.textContent=(lost?'다른 게임 탭을 닫고 다시 열어 주세요. ':'')+(sailed&&local?'다시 열면 이번 항해가 처음부터 시작돼요.':'');
+ retry.textContent='다시 열기';
+ retry.onclick=()=>location.reload();
+ panel.append(title,note,retry);
+ const details=document.createElement('details'),summary=document.createElement('summary'),msg=document.createElement('pre');
+ summary.textContent='오류 내용';msg.textContent=String(reason).slice(0,1200);
+ msg.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:13px monospace;max-height:25vh;overflow:auto';
+ details.append(summary,msg);panel.append(details);
+ document.body.append(panel);panel.showModal();
+ if(lost&&local&&!sailed){
+  const recover=()=>{
+   if(document.hidden)return;
+   document.removeEventListener('visibilitychange',recover);
+   try{
+    if(Date.now()-Number(sessionStorage.getItem(retryKey)||0)<90000)return;
+    sessionStorage.setItem(retryKey,String(Date.now()));
+   }catch{return;}
+   location.reload();
+  };
+  if(document.hidden)document.addEventListener('visibilitychange',recover);
+  else recover();
+ }
+ return true;
+}
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();
+ renderFailure(event.statusMessage||'WebGL context lost',true);
+});
+for(const id of ['manual','auto'])$(id).addEventListener('click',()=>{sailed=true;},true);
+const mapUrl=(location.pathname.startsWith('/Jua')?'/Jua':'./')+'?setup=1';const mapLinks=[$('map-link'),$('result-map')],partyMap=$('party-map');
+let mapState=null,mapKey='',mapFrame;
+function enableMap(enabled){
+ for(const link of mapLinks){
+  link.setAttribute('aria-disabled',String(!enabled));
+  link.tabIndex=enabled?0:-1;
+  if(enabled)link.href=local?mapUrl:'#party-map';else link.removeAttribute('href');
+ }
+}
+enableMap(local);
+if(!local)for(const link of mapLinks)link.onclick=e=>{
+ e.preventDefault();
+ if(mySlot===0&&link.getAttribute('aria-disabled')==='false')window.rowCommand?.({type:'openMap'});
+};
+window.leaveRowRoom=()=>{if(!local)$('leave-confirm').showModal()};
+$('stay').onclick=()=>$('leave-confirm').close();
+$('exit').onclick=()=>{
+ window.rowSocket?.close(1000,'leave');
+ location.replace(mapUrl+'&left=1');
+};
+$('leave-room').hidden=local;
+$('leave-room').onclick=window.leaveRowRoom;
+function syncMap(m){
+ if(!m?.mapChoice){
+  if(partyMap.open)partyMap.close();
+  mapState=null;mapKey='';return;
+ }
+ const state={choice:m.mapChoice,host:mySlot===0,unlocked:m.unlocked,roster:m.roster};
+ const key=JSON.stringify(state);
+ if(key===mapKey)return;
+ mapState=state;mapKey=key;
+ if(!mapFrame){
+  mapFrame=document.createElement('iframe');
+  mapFrame.title='항해 지도';
+  mapFrame.onload=()=>{if(mapState)mapFrame.contentWindow.renderPartyMap?.(mapState)};
+  mapFrame.src=mapUrl+'&partyMap=1';
+  partyMap.append(mapFrame);
+ }
+ if(!partyMap.open){settings.close();partyMap.showModal();}
+ mapFrame.contentWindow.renderPartyMap?.(state);
+}
+window.partyCommand=(type,chapter)=>{
+ if(mySlot===0&&mapState&&['pickMap','travel','closeMap'].includes(type))window.rowCommand?.({type,chapter});
+};
+partyMap.oncancel=e=>{e.preventDefault();window.partyCommand('closeMap')};
+
+const names={demo:'데모 · 다섯 장애물',tutorial:'튜토리얼',chapter1:'챕터 1 · 세이렌 해협'},nexts={tutorial:'chapter1'};
+let nameRoster=new Map(),nameNodes=new Map(),nameMode='coop';
+let wrecksDone=0,deadBoats=0;
+window.rowNamePositions=frame=>{
+ wrecksDone=(frame.wrecksDone||0)&deadBoats;
+ const rect=canvas.getBoundingClientRect(),placed=[];
+ const quizzes=[$('quiz-panel'),$('quiz-panel-blue')].filter(panel=>!panel.hidden).map(panel=>panel.getBoundingClientRect());
+ for(const point of frame.points){const p=nameRoster.get(point.slot);if(!p)continue;const id=point.camera+':'+point.slot;let el=nameNodes.get(id);
+  if(!el){el=document.createElement('span');el.className='nameplate'+(p.side===1?' right':'')+(nameMode==='pvp'?(p.boat?' blue':' orange'):'')+(!local&&p.slot===mySlot?' mine':'');el.textContent=p.nickname+(local?' · '+(touch?'P'+(p.slot+1):['A','L','S','K'][p.slot]):p.slot===mySlot?' · 나':'');el.dataset.seat=p.slot;el.title=p.nickname;$('nameplates').append(el);nameNodes.set(id,el);}
+  el.hidden=!point.visible||!$('result').hidden;if(el.hidden)continue;
+  const w=el.offsetWidth,h=el.offsetHeight,align=p.side===1?.05:.95;
+  const edge=rect.left+(split?point.camera*rect.width/2:0),end=edge+rect.width/(split?2:1);
+  let left=Math.max(edge+4,Math.min(end-w-4,rect.left+point.x*rect.width-align*w)),top=rect.top+point.y*rect.height-h;
+  const ceiling=Math.max(rect.top,...quizzes.filter(q=>q.left<left+w&&q.right>left).map(q=>q.bottom))+4;
+  const floor=rect.bottom-h-4;
+  top=Math.min(floor,Math.max(ceiling,top));
+  // Try the nearest clear row on either side of the character's anchor.
+  for(let i=0;i<17;i++){
+   const y=top+(i%2?1:-1)*Math.ceil(i/2)*(h+4);
+   if(y<ceiling||y>floor)continue;
+   if(!placed.some(b=>b.camera===point.camera&&left<b.left+b.w+3&&left+w+3>b.left&&y<b.top+b.h+3&&y+h+3>b.top)){top=y;break;}
+  }
+  placed.push({camera:point.camera,left,top,w,h});el.style.left=(left+align*w)+'px';el.style.top=(top+h)+'px';
+ }
+};
+$('reconnect').onclick=()=>location.reload();
+function markStroke(id,label,count){
+ const badge=$(id);
+ if(badge.dataset.count===String(count))return;
+ badge.dataset.count=count;
+ badge.textContent=label+' '+count+'회';
+ badge.classList.toggle('lit',count>0);
+ clearTimeout(badge.timer);
+ if(count)badge.timer=setTimeout(()=>badge.classList.remove('lit'),215);
+}
+let difficulty='easy',ac,lastTone='',output;
+window.rowDifficulty=()=>difficulty;
+window.addEventListener('keydown',event=>{
+ if(event.code!=='NumpadMultiply'||lastChapter!=='chapter1'||local)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(mySlot===0&&!event.repeat&&!$('auto').disabled)$('auto').click();
+},true);
+function syncChoice(){
+ for(const k of ['easy','normal'])$(k).setAttribute('aria-pressed',String(k===difficulty));
+ $('song-guide').textContent=difficulty==='normal'?'1초 예고 · 노래 4초 · 반대쪽 노 힘 5배':'2.5초 예고 · 노래 2초 · 반대쪽 노 힘 5배';
+}
+for(const k of ['easy','normal'])$(k).onclick=()=>{difficulty=k;syncChoice()};
+let splashBuffer,splashNode,splashKey='';
+function prime(){
+ if(!window.AudioContext)return;
+ if(!ac){
+  ac=new AudioContext();
+  fetch('art/ui/mermaid-splash.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>splashBuffer=b).catch(()=>{});
+ }if(ac.state==='suspended')ac.resume().catch(()=>{});
+}
+document.addEventListener('pointerdown',prime,{once:true});
+document.addEventListener('keydown',prime,{once:true});
+function emerge(song){
+ const id=song?song.id+'-'+song.start:'';
+ if(id===splashKey)return;
+ splashKey=id;
+ if(splashNode){splashNode.stop();splashNode=null}
+ if(!ac||!song||!splashBuffer||localStorage.getItem('row-music-muted')==='1')return;
+ const pan=ac.createStereoPanner(),g=ac.createGain();
+ pan.pan.value=song.side===0?-.65:.65;
+ splashNode=ac.createBufferSource();splashNode.buffer=splashBuffer;
+ splashNode.connect(g).connect(pan).connect(ac.destination);
+ g.gain.value=.48;g.gain.setValueAtTime(.48,ac.currentTime+.43);g.gain.linearRampToValueAtTime(0,ac.currentTime+.73);
+ splashNode.start(0,0,.74);
+}
+// Four short voiced syllables. Sweep the vowel resonances from 'y' to 'a'.
+function cackle(bus){
+ [425,502,475,548].forEach((pitch,i)=>{
+  const t=ac.currentTime+i*.204,osc=ac.createOscillator(),env=ac.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(pitch*.76,t);
+  osc.frequency.exponentialRampToValueAtTime(pitch,t+.045);
+  osc.frequency.exponentialRampToValueAtTime(pitch*.68,t+.17);
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.66,t+.018);env.gain.exponentialRampToValueAtTime(.001,t+.18);
+  osc.connect(env);
+  for(const [from,to] of [[390,910],[2380,1390],[3250,2920]]){
+   const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=4;
+   f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+.065);
+   env.connect(f).connect(bus);
+  }
+  osc.start(t);osc.stop(t+.19);
+ });
+}
+function sing(side,key,duration){
+ if(key===lastTone)return;
+ lastTone=key;
+ if(output)output.gain.value=0;
+ if(!ac||!key||localStorage.getItem('row-music-muted')==='1')return;
+ output=ac.createGain();output.gain.value=.075;
+ const pan=ac.createStereoPanner();pan.pan.value=side===0?-.65:.65;output.connect(pan).connect(ac.destination);
+ cackle(output);
+ const melody=side===0?[523,659,784,659]:[587,740,880,740];
+ for(let i=3;i<duration/.32;i++){
+  const osc=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.32;
+  osc.frequency.value=melody[i%4];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.04);g.gain.linearRampToValueAtTime(0,t+.32);
+  osc.connect(g).connect(output);osc.start(t);osc.stop(t+.34);
+ }
+}
+function renderSong(m,boat,split){
+ const ui=$('song-ui'),choose=!m.running&&!m.paused&&m.time===0&&m.chapter==='chapter1'&&!m.mapChoice;
+ const list=(split?m.boats:[boat]).filter(b=>b.song&&!b.dead&&!b.finished&&m.running&&!m.mapChoice&&m.winner===-1);
+ ui.hidden=!choose&&!list.length;ui.classList.toggle('playing',!choose);
+ emerge(list[0]?.song);
+ if(!list.length||localStorage.getItem('row-music-muted')==='1')sing(0,'',0);
+ if(ui.hidden)return;
+ $('song-controls').hidden=!choose||mySlot!==0;
+ if(choose){
+   $('song-title').textContent=mySlot===0?'세이렌 해협 · 난이도 선택':'방장이 난이도를 선택하고 있어요';
+   if(mySlot===0)syncChoice();else $('song-guide').textContent='세이렌 반대쪽 노 힘이 5배가 돼요.';
+   return;
+ }
+ difficulty=m.difficulty;
+ const active=list.find(b=>b.song.start<=m.time);
+ $('song-title').textContent=list.map(b=>{
+  const s=b.song,now=m.time>=s.start;
+  return (split?(b.id?'파랑 ':'주황 '):'')+(s.side===0?'왼쪽 세이렌 · 오른쪽 노':'오른쪽 세이렌 · 왼쪽 노')+(now?' 5배':' 강화 예고')+' '+Math.max(0,(now?s.until:s.start)-m.time).toFixed(1)+'초';
+ }).join('   /   ');
+ $('song-guide').textContent='세이렌 쪽 5번 · 반대쪽 1번';
+ if(active&&localStorage.getItem('row-music-muted')!=='1')sing(active.song.side,active.id+'-'+active.song.id,active.song.until-m.time);
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('.bgm')&&localStorage.getItem('row-music-muted')==='1'){
+  if(splashNode){splashNode.stop();splashNode=null}
+  sing(0,'',0);
+ }
+});
+window.rowState=m=>{
+ if(m.type==='disconnected'){
+  $('song-ui').hidden=true;emerge(null);sing(0,'',0);
+  syncMap(null);enableMap(false);mySlot=-1;for(const id of ['next','retry','resume'])$(id).disabled=true;
+  $('network-status').textContent='연결 끊김';
+  $('rejoin').hidden=false;
+  $('row').disabled=$('manual').disabled=$('auto').disabled=true;
+  return;
+ }
+ if(m.type==='welcome'){mySlot=m.slot;$('beats').hidden=false;
+ if(!local)$('row').dataset.seat=m.slot;
+ if(touch&&!local){$('row').textContent=m.side===0?'← 왼쪽 노 젓기':'오른쪽 노 젓기 →';$('row').classList.toggle('right',m.side===1)}$('my-role').textContent=local?'지정된 키를 반복해서 누르세요.':(m.side===0?'왼쪽 노':'오른쪽 노')+' · Space';return;}if(m.type!=='state')return;
+ $('settings-room-state').textContent=(local?'로컬':'온라인')+' · '+(m.mode==='coop'?'협동':'2대2 대전')+' · '+m.members+'/'+m.capacity+'명';
+ const roster=m.roster||[],key=JSON.stringify(roster);if(key!==rosterKey){rosterKey=key;nameRoster=new Map(roster.map(p=>[p.slot,p]));nameMode=m.mode;nameNodes.forEach(el=>el.remove());nameNodes.clear();}
+ if(local&&!$('local-controls').children.length){$('row').hidden=true;for(const p of roster){const b=document.createElement('button');b.dataset.seat=p.slot;b.textContent='P'+(p.slot+1)+' ['+['A','L','S','K'][p.slot]+']';if(touch){b.textContent=(p.side===0?'← ':'')+'P'+(p.slot+1)+(p.side===1?' →':'');b.setAttribute('aria-label',p.nickname+(p.side===0?' 왼쪽':' 오른쪽')+' 노 젓기')}
+ paddle(b,()=>window.rowCommand({type:'localInput',slot:p.slot}));$('local-controls').append(b);}}
+ if(m.running||m.time>0)sailed=true;
+ $('network-status').textContent=(local?'로컬':'온라인')+' · '+(m.mode==='coop'?'협동':'2대2 대전')+' · '+m.members+'/'+m.capacity+'명 · '+m.time.toFixed(1)+'초';
+ const name=names[m.chapter]||'자유 항해';$('chapter-name').textContent=name;
+ if(lastChapter!==m.chapter){if(lastChapter&&!local)settings.close();lastChapter=m.chapter;saved='';const url=new URL(location.href);url.searchParams.set('chapter',m.chapter);history.replaceState(null,'',url);}
+ const boat=m.boats[m.mode==='coop'?0:Math.floor(Math.max(0,mySlot)/2)],z=boat.z,q=m.course?.quizzes?.[boat.quizIndex];
+ if(touch){
+  if(split){
+   markStroke('port','주황',m.boats[0].left+m.boats[0].right);
+   markStroke('starboard','파랑',m.boats[1].left+m.boats[1].right);
+  }else{
+   markStroke('port','왼쪽',boat.left);markStroke('starboard','오른쪽',boat.right);
+  }
+ }
+ const finish=m.course?.finish||110;
+ const remaining=Math.max(0,Math.ceil(finish-z));
+ const distance=split?m.boats.map(b=>Math.max(0,Math.ceil(finish-b.z))+'m').join(' / '):'남은 '+remaining+'m';
+ if($('distance').dataset.value!==distance){
+  $('distance').dataset.value=distance;
+  $('distance').textContent=distance;
+  if(!split){const bar=document.createElement('progress');bar.setAttribute('aria-label','항해 진행');bar.max=finish;bar.value=Math.max(0,z);bar.style.width='68px';$('distance').append(bar)}
+ }
+ let lesson=m.chapter==='tutorial'?(z<20?'양쪽 노를 함께 저어 직진하세요.':z<56?'한쪽 노를 저으면 반대쪽으로 회전합니다.':z<80?'바위를 피하세요.':'좁은 통로를 지나 결승으로 이동하세요.'):'앞의 물길을 보고 좌우 노를 조절하세요.';
+ if(m.course?.features&&!m.course.quizzes){
+   const labels={TimedGate:'수문',RotatingLog:'회전 통나무',NarrowPass:'좁은 통로',WaterfallLanding:'폭포 착수'};
+   const stages=[...m.course.features];
+   if(m.obstacles.length)stages.unshift({type:'rocks',z:m.obstacles.at(-1).z});
+   const i=stages.findIndex(o=>z<=o.z+(o.type==='NarrowPass'?o.length/2:0)+3.6),o=stages[i];
+   const text=o?.type==='TimedGate'?((m.time%(o.openSec+o.closedSec))>=o.openSec?'닫힘 · 초록불을 기다리세요':(m.time%(o.openSec+o.closedSec))>=o.openSec-o.warningSec?'곧 닫혀요':'열림 · 함께 전진하세요'):
+     o?.type==='RotatingLog'?'회전 끝을 피해 돌아가세요':o?.type==='NarrowPass'?'배를 통로 중앙에 맞추세요':o?.type==='WaterfallLanding'?'목표 '+o.heading+'° · 허용 ±'+o.tolerance+'°':'좌우 바위 사이를 지나세요';
+   lesson=o?(i+1)+'/'+stages.length+' · '+(labels[o.type]||'지그재그 암초')+' · '+text:'결승선을 통과하세요!';
+   if(boat.featureUntil>m.time)lesson=boat.hint;
+ }
+ if(m.chapter==='tutorial'){
+   if(z>=104&&z<268)lesson='굽이치는 강 · 굽기 전에 미리 방향을 맞추세요.';
+   if(z>=268)lesson='첫 번째 석문 · 정답 쪽으로 이동하세요. '+boat.quizIndex+'/3 통과';
+ }
+ if(m.chapter==='chapter1'){
+   const stage=z>85&&z<116?'암초 사이로 통과하세요':z>228&&z<260?'좁은 통로 · 배를 중앙에 맞추세요':'노래가 끝나면 양쪽 같은 박자!';
+   lesson=stage+' · 석문 '+boat.quizIndex+'/5 통과';
+ }
+ renderSong(m,boat,split);
+ if(m.running&&boat.featureUntil>m.time)lesson=boat.hint;
+ if(m.running&&Math.hypot(boat.bounceX||0,boat.bounceZ||0)>.5)lesson=boat.hint;
+ if(!m.running&&m.winner===-1)lesson=boat.dead?(boat.deathReason==='wrongGate'?'오답 문에 닿았습니다. 재시작하세요.':'강둑에 닿았습니다. 재시작하세요.'):m.members<m.capacity?'다른 플레이어의 입장을 기다립니다.':'준비 완료 · 출항 버튼을 누르세요.';
+ const waiting=m.mode==='pvp'&&m.winner===-1&&m.boats.some(b=>b.dead)&&m.boats.some(b=>!b.dead);
+ if(waiting&&boat.dead&&!split)lesson='우리 팀 탈락 · 상대 팀 항해 중';
+ if(m.paused)lesson=m.members<m.capacity?'일시 정지 · 빈자리로 친구를 초대하세요.':mySlot===0?'모두 돌아왔어요. 이어서 출항하세요.':'방장이 이어서 출항할 때까지 기다려 주세요.';
+ if(boat.arriving&&!m.paused)lesson='결승 통과 · 도착 중';else if(m.running&&!touch)lesson+=' · 이동 '+Math.max(0,z).toFixed(1)+'m / 속도 '+Math.max(0,boat.speed*Math.cos(boat.heading*Math.PI/180)+boat.current+boat.bounceZ).toFixed(1)+'m/s';$('lesson').textContent=lesson;
+ function displayQuiz(b,suffix=''){
+  const question=m.course?.quizzes?.[b.quizIndex];$('quiz-panel'+suffix).hidden=b.dead||!question||b.z<question.activate||!m.running;
+  if(!question||$('quiz-panel'+suffix).hidden)return;$('quiz-count'+suffix).textContent=(split?(suffix?'파랑 팀 · ':'주황 팀 · '):'HTML 복습 예제 · ')+(b.quizIndex+1)+'/'+m.course.quizzes.length;$('question'+suffix).textContent=question.question;
+  const options=$('options'+suffix),optionKey=JSON.stringify(question.options);
+  if(options.dataset.choices!==optionKey){options.dataset.choices=optionKey;options.replaceChildren(...question.options.map((text,i)=>{const span=document.createElement('span');span.textContent=(i===0?'← 1. ':'2. ')+text+(i===1?' →':'');return span;}));}
+  $('quiz-hint'+suffix).textContent=b.hint||(b.current>.4?'물살이 조금 빨라집니다. 정답 문으로 이동하세요.':'정답 터널로 배를 조종하세요.');
+ }
+ displayQuiz(boat);if(split)displayQuiz(m.boats[1],'-blue');
+ const done=m.winner!==-1,dead=m.boats.every(b=>b.dead)&&!done,host=mySlot===0&&m.members===m.capacity;
+ // Wait for Unity to finish the visible wreck sequence, even on slower devices.
+ deadBoats=m.boats.reduce((mask,b,i)=>b.dead?mask|(1<<i):mask,0);
+ wrecksDone&=deadBoats;
+ const visibleMask=split?3:1<<m.boats.indexOf(boat);
+ const exploding=!!(deadBoats&visibleMask&~wrecksDone);
+ if(!local){
+  syncMap(m);
+  enableMap(host&&!waiting&&!exploding&&!m.paused&&!m.mapChoice);
+  $('party-wait').hidden=mySlot===0&&host;
+  $('party-wait').textContent=mySlot===0?'모두 입장하면 함께 이동할 수 있어요.':'방장이 다음 항해를 선택하면 함께 이동해요.';
+  for(const a of mapLinks)a.title=mySlot===0?'함께 보는 항해 지도':'방장만 챕터를 선택할 수 있어요.';
+ }
+ $('result').hidden=exploding||(!done&&!dead);
+ $('manual').textContent=m.paused?'이어서 출항':'출항';
+ $('manual').disabled=!host||exploding||(!done&&m.running)||(waiting&&!m.paused);
+ $('auto').disabled=$('retry').disabled=!host||exploding||waiting||m.paused;
+ $('auto').disabled||=m.running&&m.auto&&!done;
+ $('row').disabled=m.paused||boat.dead||!m.running;
+ if(!local&&!m.running&&!m.paused&&mySlot>0&&m.members===m.capacity&&!done&&!dead)$('lesson').textContent='방장이 출항하면 함께 시작해요.';
+ if(!local&&waiting&&boat.dead&&!m.paused)$('lesson').textContent='우리 팀 탈락 · 상대 팀 항해 중';
+ $('retry').textContent=dead?'다시하기':'다시 도전';
+ if(exploding&&!split)$('lesson').textContent=boat.deathReason==='wrongGate'?'오답 문 충돌!':'강둑 충돌!';
+
+ $('next').hidden=!done||!nexts[m.chapter]||(m.recordSaved===false);$('next').disabled=!host;$('next').textContent=(names[nexts[m.chapter]]||'다음 챕터')+(local?' 이동':' 함께 이동');
+ $('resume').hidden=!dead||!m.course?.quizzes?.length;$('resume').disabled=!host||exploding;
+ if(done||dead){
+  if(done&&!new URLSearchParams(location.search).has('personal')&&names[m.chapter]&&m.chapter!=='demo'&&saved!==m.chapter){try{const progress=JSON.parse(localStorage.getItem('just-row-chapters-v2')||'{}')||{};progress[m.chapter]=true;localStorage.setItem('just-row-chapters-v2',JSON.stringify(progress));}catch{}saved=m.chapter;}
+  $('result-kind').textContent=dead?'재도전':m.auto?'자동 시연':'항해 기록';$('result-title').textContent=dead?(boat.deathReason==='wrongGate'?'오답 문 충돌':'강둑 충돌'):m.mode==='coop'?'완주!':m.winner===-2?'무승부':(m.winner===0?'주황 팀':'파랑 팀')+' 승리';$('result-text').textContent=name+' · '+m.time.toFixed(1)+'초';
+  const hits=m.boats.map((b,i)=>(m.mode==='pvp'?(i?'파랑 팀 ':'주황 팀 '):'')+'암초 충돌 '+b.obstacleHits+'회').join(' · ');
+  if($('feedback').textContent!==hits)$('feedback').textContent=hits;
+  const review=JSON.stringify([m.chapter,m.boats.map(b=>b.attempts)]);
+  if(review!==reviewKey){
+   reviewKey=review;
+   $('review').replaceChildren();
+   for(const b of m.boats){
+    const seen=m.course?.quizzes?.filter(q=>b.attempts.some(a=>a.quiz===q.id))||[];
+    if(!seen.length)continue;
+    const title=document.createElement('b');
+    const correct=seen.filter(q=>b.attempts.find(a=>a.quiz===q.id)?.correct).length;
+    title.textContent=(m.mode==='pvp'?(b.id===0?'주황 팀':'파랑 팀')+' · ':'')+'첫 선택 정답 '+correct+'/'+seen.length;
+    $('review').append(title);
+    for(const quiz of seen){
+     const attempts=b.attempts.filter(a=>a.quiz===quiz.id);
+     const line=document.createElement('p');
+     const choices=attempts.map(a=>quiz.options[a.choice]+(a.correct?' (정답)':' (오답)')).join(' → ');
+     line.textContent=(quiz.id+1)+'. '+quiz.question+' / 선택: '+choices+' / 정답: '+quiz.options[quiz.answer]+' — '+quiz.explanation;
+     $('review').append(line);
+    }
+   }
+  }
+ }
+};
+paddle($('row'),()=>window.unityInstance?.SendMessage('OnlineRace','RowButton',''));$('next').onclick=()=>window.rowCommand?.({type:'next'});$('resume').onclick=()=>window.rowCommand?.({type:'resume'});$('retry').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty});$('manual').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty});$('auto').onclick=()=>window.rowCommand?.({type:'start',auto:true,difficulty});
+if(typeof createUnityInstance!=='function')renderFailure('Web.loader.js 로드 실패');
+else createUnityInstance(canvas,{errorHandler:e=>renderFailure(e),dataUrl:'Build/Web.data',frameworkUrl:'Build/Web.framework.js',codeUrl:'Build/Web.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'Pposirak',productName:'Just Row',productVersion:'0.2',devicePixelRatio:Math.min(touch?Math.min(1.5,window.devicePixelRatio||1):1,1920/Math.max(innerWidth,innerHeight,1))},p=>$('network-status').textContent='Unity 불러오는 중 '+Math.round(p*100)+'%').then(u=>{window.unityInstance=u;canvas.focus();}).catch(e=>renderFailure(e));
+</script></html>
+
