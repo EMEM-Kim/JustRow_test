@@ -217,6 +217,6 @@ export function snapshot(r, members, capacity) {
       return prompt;
     })};
   }
-  return {type:'state',difficulty:r.difficulty||'easy',chapter:r.chapter,paused:r.paused,course,mode:r.mode,tick:r.tick,time:r.elapsed,running:r.running,auto:r.auto,winner:r.winner,
+  return {type:'state',roundId:r.roundId,difficulty:r.difficulty||'easy',chapter:r.chapter,paused:r.paused,course,mode:r.mode,tick:r.tick,time:r.elapsed,running:r.running,auto:r.auto,winner:r.winner,
     collisions:r.collisions,obstacles:r.course?.obstacles||OBSTACLES,members,capacity,boats:r.boats.map(({ready,obstacleReady,...b})=>b)};
 }

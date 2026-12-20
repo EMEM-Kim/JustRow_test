@@ -1,4 +1,4 @@
-import {recordsAPI} from '../Records/api.mjs';
+import {recordsAPI,startQuizRace} from '../Records/api.mjs';
 import {personalRoom} from '../Records/room.mjs';
 import {roomNavigation,roomView} from './room-navigation.mjs';
 import {cleanName} from './local-play.mjs';
@@ -34,7 +34,7 @@ const wss=new WebSocketServer({server,path:'/rowing',maxPayload:2048});
 const send=(ws,msg)=>{if(ws.readyState===1 && ws.bufferedAmount<128*1024)ws.send(JSON.stringify(msg));};
 wss.on('connection',(ws,req)=>{
   const u=new URL(req.url,'http://localhost'),name=u.searchParams.get('room')||'demo';
-  if(u.searchParams.get('personal')==='1')return personalRoom(ws,req,u);
+  if(u.searchParams.get('personal')==='1'||u.searchParams.get('sharedDevice')==='1')return personalRoom(ws,req,u);
   const capacity=Number(u.searchParams.get('players')||2);
   const mode=u.searchParams.get('mode')||'pvp',chapter=u.searchParams.get('chapter')||'legacy';
   if(!CHAPTERS.includes(chapter)){ws.close(1008,'Invalid chapter');return;}
@@ -59,7 +59,7 @@ wss.on('connection',(ws,req)=>{
     if(m.type==='resume'&&slot===0&&room.clients.size===capacity){resumeRace(room.race);return;}
     if(m.type==='ping'){send(ws,{type:'pong',sent:m.sent});return;}
 
-    if(m.type==='start'&&slot===0&&room.clients.size===capacity){room.race=startRace(room.race,m.auto,m.difficulty);return;}
+    if(m.type==='start'&&slot===0&&room.clients.size===capacity){try{room.race=startQuizRace(room.race,m);}catch(error){send(ws,{type:'quizError',message:error.message});}return;}
     if(m.type==='input'&&!room.race.auto&&[0,1,2].includes(m.side)) {
       // Role assignment is enforced on the server; clients cannot move another boat.
       if(side===-1){if(m.side===0||m.side===2)stroke(room.race,boat,0);if(m.side===1||m.side===2)stroke(room.race,boat,1);}
@@ -69,7 +69,7 @@ wss.on('connection',(ws,req)=>{
   });
   ws.on('close',()=>{room.clients.delete(slot);room.mapChoice='';pauseRace(room.race);
     if(!room.clients.size){
-      if(!room.race.paused)rooms.delete(name);
+      if(!room.race.paused&&!room.race.roundId)rooms.delete(name);
       else room.expiry=setTimeout(()=>{if(!room.clients.size&&rooms.get(name)===room)rooms.delete(name)},120000);
     }});
   ws.on('error',()=>{});

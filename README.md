@@ -99,3 +99,15 @@ node Tools/inspect-records.mjs
 ~~~
 
 accounts는 계정, missions는 문항, clears는 완주한 맵, finishes는 최근 경기 결과, personalBest는 맵별 최고 시간(ms)입니다. 쿠키·비밀번호 해시는 출력하지 않습니다. 기존 통합 테스트는 별도 임시 DB를 사용합니다. 실제 플레이 DB는 이 Codespace의 Records/game-records.sqlite에 저장되며 Codespace 삭제 시 함께 삭제됩니다.
+## 판별 퀴즈 출제와 검토
+
+출항 화면에서 미션 범위를 선택한다. 초기 데이터는 게임의 HTML 문항 8개를 B1-1로 분류했다. 선택한 범위 내 DB 문항 중 게이트 수만큼 추첨하고 각 게이트의 선택지 순서를 고정한다. 개인 모드와 같은 기기 플레이는 같은 탭에서 2분 안에 재접속하면 서버에 보관한 판을 이어간다. 온라인 방도 빈 방이 된 뒤 2분간 진행 중인 판을 유지한다. 서버 프로세스 재시작 시 주행 위치는 복구되지 않으며 DB에는 확정된 출제표가 남는다.
+
+Codespace가 시작되면 임시 계정으로 실제 미리보기 서버에 로그인해 두 맵을 주행한다. 2~3분 뒤 터미널에서 아래 명령으로 결과와 같은 SQLite 파일의 기록을 비교할 수 있다. 완료한 검증은 같은 Codespace에서 반복 자동 실행하지 않는다.
+
+~~~sh
+cat /tmp/justrow-review.log
+node Tools/inspect-records.mjs
+~~~
+
+후속 맵은 Docs/후속-맵-설계.md의 설계안으로 검토한다.

@@ -1,0 +1,28 @@
+name: Verify game records
+on:
+  push:
+    branches: [test/codespaces-records]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run prepare:web
+      - run: npm test && node --test Tools/room-quiz.test.mjs
+      - name: Sign in, paddle, unlock and verify live SQLite records
+        run: |
+          node NetworkLab/server.mjs >/tmp/game.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8791/health && break
+            sleep 1
+          done
+          JUSTROW_REVIEW=1 node --test Tools/personal-records.test.mjs
+          node Tools/inspect-records.mjs

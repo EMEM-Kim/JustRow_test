@@ -6,7 +6,7 @@ export default {
   async fetch(request,env) {
     const u=new URL(request.url);
     const path=u.pathname.replace(/^\/Jua(?=\/)/,'');
-    if(path.startsWith('/records/') || (path==='/rowing' && u.searchParams.get('personal')==='1')){
+    if(path.startsWith('/records/') || (path==='/rowing' && (env.RECORDS_ORIGIN || u.searchParams.has('personal') || u.searchParams.has('sharedDevice')))){
       if(!env.RECORDS_ORIGIN)return new Response('Personal records server is not configured',{status:503});
       const upstream=new URL(env.RECORDS_ORIGIN);
       upstream.pathname=path;upstream.search=u.search;

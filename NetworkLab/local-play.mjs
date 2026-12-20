@@ -8,20 +8,27 @@ if(typeof window!=='undefined')window.rowLocalConnect=deliver=>{
  const q=new URLSearchParams(location.search),capacity=q.get('players')==='4'?4:2,mode=q.get('mode')==='coop'?'coop':'pvp';
  let race=makeRace(mode,capacity,q.get('chapter')||'tutorial'),names=[];
  try{names=JSON.parse(sessionStorage.getItem('row-local-names')||'[]');}catch{}
- if(q.get('personal')==='1' && capacity===2 && mode==='coop'){
+ if(['tutorial','chapter1'].includes(race.chapter)){
    const url=new URL('rowing',location.href);
    url.protocol=location.protocol==='https:'?'wss:':'ws:';
-   url.searchParams.set('personal','1');url.searchParams.set('chapter',race.chapter);
-   for(const name of names.slice(0,2))url.searchParams.append('name',cleanName(name));
+   const ranked=q.get('personal')==='1' && capacity===2 && mode==='coop';
+   url.searchParams.set(ranked?'personal':'sharedDevice','1');
+   url.searchParams.set('players',String(capacity));url.searchParams.set('mode',mode);
+   const key='row-room-'+(q.get('room')||'local')+'-'+race.chapter+'-'+mode+'-'+capacity;
+   let ticket=sessionStorage.getItem(key);
+   if(!ticket){ticket=crypto.randomUUID();sessionStorage.setItem(key,ticket);}
+   url.searchParams.set('ticket',ticket);
+   url.searchParams.set('chapter',race.chapter);
+   for(const name of names.slice(0,capacity))url.searchParams.append('name',cleanName(name));
    const ws=new WebSocket(url);
    window.rowCommand=m=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(m));};
    ws.onmessage=e=>{const m=JSON.parse(e.data);deliver(m);window.rowState?.(m);};
    ws.onclose=()=>window.rowState?.({type:'disconnected'});
    window.addEventListener('keydown',e=>{
      if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
-     const slot=['KeyA','KeyL'].indexOf(e.code);
+     const slot=['KeyA','KeyL','KeyS','KeyK'].slice(0,capacity).indexOf(e.code);
      if(slot>=0){e.preventDefault();window.rowCommand({type:'localInput',slot});}
-     if(e.code==='NumpadMultiply')window.rowCommand({type:'start',auto:true,difficulty:window.rowDifficulty?.()});
+     if(e.code==='NumpadMultiply')document.getElementById('auto')?.click();
    });
    return;
  }

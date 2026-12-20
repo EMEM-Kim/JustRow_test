@@ -1,3 +1,4 @@
+import {startWithQuiz} from './quiz.mjs';
 import {makeCourse} from '../NetworkLab/courses.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
@@ -115,6 +116,7 @@ async function dispatch(req,res) {
       GROUP BY u.id ORDER BY bestMs,u.id LIMIT 100
     `).all(map);
   }
+  if(route==='GET /mission-scopes')return sql('SELECT missionCode,count(*) AS count FROM missions GROUP BY missionCode ORDER BY missionCode').all();
   const token = cookieDigest(req);
   const session = sql('SELECT uid FROM sessions WHERE token=? AND expires>?').get(token,Date.now());
   if (!session) fail(401,'login_required');
@@ -122,7 +124,7 @@ async function dispatch(req,res) {
   if (route==='GET /me') return sql('SELECT id,name FROM users WHERE id=?').get(uid);
   if (route==='POST /logout') { res.setHeader('Set-Cookie','row_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'); sql('DELETE FROM sessions WHERE token=?').run(token); return {ok:true}; }
   if (route==='GET /maps') return sql('SELECT m.*, (prerequisite IS NULL OR prerequisite IN (SELECT map FROM clears WHERE uid=?)) AS unlocked, id IN (SELECT map FROM clears WHERE uid=?) AS cleared FROM maps m ORDER BY rowid').all(uid,uid);
-  if (route==='GET /missions') return sql('SELECT id,position,question,options FROM missions WHERE map=? ORDER BY position').all(url.searchParams.get('map')).map(m=>({...m,options:JSON.parse(m.options)}));
+  if (route==='GET /missions') return sql('SELECT id,position,missionCode,concept,question,options FROM missions WHERE map=? ORDER BY position').all(url.searchParams.get('map')).map(m=>({...m,options:JSON.parse(m.options)}));
   if (route==='GET /history') return sql('SELECT r.* FROM runs r JOIN members m ON m.run=r.id WHERE m.uid=? ORDER BY r.rowid DESC LIMIT 100').all(uid);
   fail(404,'not_found');
 }
@@ -142,11 +144,14 @@ export async function recordsAPI(req,res){
 
 const campaign=[['tutorial','튜토리얼',null],['chapter1','세이렌 해협','tutorial']];
 transaction(()=>{
+  const columns=sql('PRAGMA table_info(missions)').all().map(c=>c.name);
+  if(!columns.includes('missionCode'))db.exec("ALTER TABLE missions ADD COLUMN missionCode TEXT NOT NULL DEFAULT 'B1-1'");
+  if(!columns.includes('concept'))db.exec("ALTER TABLE missions ADD COLUMN concept TEXT NOT NULL DEFAULT 'HTML'");
   for(const [id,title,prerequisite] of campaign){
     sql('INSERT INTO maps VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,prerequisite=excluded.prerequisite').run(id,title,prerequisite);
-    sql('DELETE FROM missions WHERE map=?').run(id);
+
     for(const [index,q] of makeCourse(id).quizzes.entries()){
-      sql('INSERT INTO missions VALUES(?,?,?,?,?,?,?)').run(id+'-'+q.id,id,index+1,q.question,JSON.stringify(q.options),q.answer,q.explanation);
+      sql('INSERT OR IGNORE INTO missions(id,map,position,question,options,answer,explanation) VALUES(?,?,?,?,?,?,?)').run(id+'-'+q.id,id,index+1,q.question,JSON.stringify(q.options),q.answer,q.explanation);
     }
   }
 });
@@ -165,3 +170,5 @@ export function saveFinish(id,uid,race,revives){
   return result({id,map:race.chapter,mode:'coop',players:[uid],ms:Math.round(boat.finishTime*1000),
     finished:true,demo:race.auto,wrong:boat.attempts.filter(a=>!a.correct).length,revives,collisions:boat.obstacleHits});
 }
+
+export const startQuizRace=(race,command)=>startWithQuiz(db,race,command);

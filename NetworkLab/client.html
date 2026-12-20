@@ -132,7 +132,7 @@ body{background:#e7f8fc;color:#443060;font-family:ui-rounded,"Malgun Gothic",sys
 @media(max-height:700px){.touch #beats{display:none}}
 </style>
 <link rel="stylesheet" href="art/ui/type.css">
-<section id="rejoin" hidden role="alert">방 연결이 끊겼습니다. 빈자리가 있으면 같은 방에 다시 입장할 수 있어요.<button id="reconnect">다시 연결</button></section><div id="beats" aria-label="노를 저은 횟수"><span id="port"></span><span id="starboard"></span></div><footer><button id="manual">출항</button><button id="auto">자동 시연</button><button id="row">노 젓기 [Space]</button><span id="local-controls"></span><span id="my-role">화면을 클릭하고 Space로 노를 저으세요.</span></footer>
+<section id="rejoin" hidden role="alert">방 연결이 끊겼습니다. 빈자리가 있으면 같은 방에 다시 입장할 수 있어요.<button id="reconnect">다시 연결</button></section><div id="beats" aria-label="노를 저은 횟수"><span id="port"></span><span id="starboard"></span></div><footer><label id="scope-label">미션 <select id="mission-scope"><option value="*">전체</option></select></label><button id="manual">출항</button><button id="auto">자동 시연</button><button id="row">노 젓기 [Space]</button><span id="local-controls"></span><span id="my-role">화면을 클릭하고 Space로 노를 저으세요.</span></footer>
 <script src="Build/Web.loader.js"></script><script type="module">
 import './local-play.mjs';
 const $=id=>document.getElementById(id),invite=new URL(location.href),local=invite.searchParams.get('play')==='local';
@@ -397,7 +397,14 @@ document.addEventListener('click',e=>{
   sing(0,'',0);
  }
 });
+fetch('records/mission-scopes').then(r=>r.json()).then(rows=>{
+ for(const row of rows)$('mission-scope').add(new Option(row.missionCode+' ('+row.count+'문항)',row.missionCode));
+}).catch(()=>{});
+const selectedScope=()=>$('mission-scope').value==='*'?{}:{missionCodes:[$('mission-scope').value]};
 window.rowState=m=>{
+ if(m.type==='quizError'){$('error').textContent=m.message;return;}
+ if(m.type==='state'&&m.running)$('error').textContent='';
+ if(m.type==='state')$('scope-label').hidden=!local&&mySlot!==0;
  if(m.type==='disconnected'){
   $('song-ui').hidden=true;emerge(null);sing(0,'',0);
   syncMap(null);enableMap(false);mySlot=-1;for(const id of ['next','retry','resume'])$(id).disabled=true;
@@ -522,7 +529,7 @@ window.rowState=m=>{
   }
  }
 };
-paddle($('row'),()=>window.unityInstance?.SendMessage('OnlineRace','RowButton',''));$('next').onclick=()=>window.rowCommand?.({type:'next'});$('resume').onclick=()=>window.rowCommand?.({type:'resume'});$('retry').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty});$('manual').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty});$('auto').onclick=()=>window.rowCommand?.({type:'start',auto:true,difficulty});
+paddle($('row'),()=>window.unityInstance?.SendMessage('OnlineRace','RowButton',''));$('next').onclick=()=>window.rowCommand?.({type:'next'});$('resume').onclick=()=>window.rowCommand?.({type:'resume'});$('retry').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty,...selectedScope()});$('manual').onclick=()=>window.rowCommand?.({type:'start',auto:false,difficulty,...selectedScope()});$('auto').onclick=()=>window.rowCommand?.({type:'start',auto:true,difficulty,...selectedScope()});
 if(typeof createUnityInstance!=='function')renderFailure('Web.loader.js 로드 실패');
 else createUnityInstance(canvas,{errorHandler:e=>renderFailure(e),dataUrl:'Build/Web.data',frameworkUrl:'Build/Web.framework.js',codeUrl:'Build/Web.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'Pposirak',productName:'Just Row',productVersion:'0.2',devicePixelRatio:Math.min(touch?Math.min(1.5,window.devicePixelRatio||1):1,1920/Math.max(innerWidth,innerHeight,1))},p=>$('network-status').textContent='Unity 불러오는 중 '+Math.round(p*100)+'%').then(u=>{window.unityInstance=u;canvas.focus();}).catch(e=>renderFailure(e));
 </script></html>
