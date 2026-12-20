@@ -13,7 +13,7 @@ import {paddles} from './record-paddles.mjs';
 
 test('one account clears both live courses via two paddle inputs', {timeout:210000}, async t=>{
   const live=process.env.JUSTROW_REVIEW==='1';
-  let base,file;
+  let base,file,db;
   if(live){
     base='http://127.0.0.1:8791';
     file=process.env.ROW_DB||'Records/game-records.sqlite';
@@ -21,7 +21,7 @@ test('one account clears both live courses via two paddle inputs', {timeout:2100
     const dir=await mkdtemp(join(tmpdir(),'justrow-personal-'));
     file=join(dir,'records.sqlite');
     const server=spawn(process.execPath,['NetworkLab/server.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0',ROW_DB:file},stdio:['ignore','pipe','inherit']});
-    t.after(async()=>{const done=once(server,'exit');server.kill();await done;await rm(dir,{recursive:true,force:true});});
+    t.after(async()=>{db?.close();const done=once(server,'exit');server.kill();await done;await rm(dir,{recursive:true,force:true});});
     const [line]=await once(server.stdout,'data');
     base=String(line).match(/http:\/\/[^ ]+/)[0];
   }
@@ -34,8 +34,8 @@ test('one account clears both live courses via two paddle inputs', {timeout:2100
   const socket=map=>new WebSocket(base.replace('http:','ws:')+'/rowing?personal=1&chapter='+map,{headers});
   const locked=socket('chapter1');assert.equal((await once(locked,'close'))[0],1008);
   const user=await get('me');
-  const db=new DatabaseSync(file,{readOnly:true});
-  t.after(()=>db.close());
+  db=new DatabaseSync(file,{readOnly:true});
+  if(live)t.after(()=>db.close());
   const expected=new Map();
   for(const map of ['tutorial','chapter1']){
     const course=makeCourse(map);
