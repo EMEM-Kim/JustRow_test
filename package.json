@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "db": "node Tools/inspect-records.mjs",
+    "db:missions": "node Tools/review-missions.mjs",
     "prepare:web": "node NetworkLab/install-pages.mjs",
     "prestart": "npm run prepare:web",
     "start": "node NetworkLab/server.mjs",
