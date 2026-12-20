@@ -1,3 +1,4 @@
+import {installMissionBank} from './mission-bank.mjs';
 import {startWithQuiz} from './quiz.mjs';
 import {makeCourse} from '../NetworkLab/courses.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -116,7 +117,7 @@ async function dispatch(req,res) {
       GROUP BY u.id ORDER BY bestMs,u.id LIMIT 100
     `).all(map);
   }
-  if(route==='GET /mission-scopes')return sql('SELECT missionCode,count(*) AS count FROM missions GROUP BY missionCode ORDER BY missionCode').all();
+  if(route==='GET /mission-scopes')return sql('SELECT m.missionCode, c.title, count(*) AS count FROM missions m LEFT JOIN mission_catalog c ON c.code=m.missionCode GROUP BY m.missionCode ORDER BY m.missionCode').all();
   const token = cookieDigest(req);
   const session = sql('SELECT uid FROM sessions WHERE token=? AND expires>?').get(token,Date.now());
   if (!session) fail(401,'login_required');
@@ -147,6 +148,7 @@ transaction(()=>{
   const columns=sql('PRAGMA table_info(missions)').all().map(c=>c.name);
   if(!columns.includes('missionCode'))db.exec("ALTER TABLE missions ADD COLUMN missionCode TEXT NOT NULL DEFAULT 'B1-1'");
   if(!columns.includes('concept'))db.exec("ALTER TABLE missions ADD COLUMN concept TEXT NOT NULL DEFAULT 'HTML'");
+  installMissionBank(db);
   for(const [id,title,prerequisite] of campaign){
     sql('INSERT INTO maps VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,prerequisite=excluded.prerequisite').run(id,title,prerequisite);
 

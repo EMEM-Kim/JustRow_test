@@ -398,7 +398,7 @@ document.addEventListener('click',e=>{
  }
 });
 fetch('records/mission-scopes').then(r=>r.json()).then(rows=>{
- for(const row of rows)$('mission-scope').add(new Option(row.missionCode+' ('+row.count+'문항)',row.missionCode));
+ for(const row of rows)$('mission-scope').add(new Option(row.missionCode+' '+(row.title||'')+' ('+row.count+'문항)',row.missionCode));
 }).catch(()=>{});
 const selectedScope=()=>$('mission-scope').value==='*'?{}:{missionCodes:[$('mission-scope').value]};
 window.rowState=m=>{

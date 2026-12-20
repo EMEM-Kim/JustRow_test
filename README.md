@@ -111,3 +111,9 @@ node Tools/inspect-records.mjs
 ~~~
 
 후속 맵은 Docs/후속-맵-설계.md의 설계안으로 검토한다.
+
+## 미션 코드별 문제은행
+
+출항 화면에서 미션 코드·제목을 선택하면 서버가 그 코드 안에서만 문항을 뽑는다. 원본 도구학습 13개와 심화과정 11개를 대상으로 각 5개의 게임용 질문·선택지·정답·해설을 작성했다. 근거 자료는 [미션 평가 체크리스트](https://mission-checklist-ten.vercel.app/)와 [심화과정 미션 원문](https://mission-checklist-ten.vercel.app/advanced)이다. 원본 과제를 게임에 맞게 각색한 정적 문항이며 서버 실행에 외부 사이트 접속이 필요하지 않다.
+
+Records/mission-bank.json의 문제 ID를 기준으로 시작 시 SQLite에 반영한다. 기존 B1-1 HTML 8문항을 포함해 B1-1은 13개, 다른 코드는 각 5개다. 실행 중인 Codespace에는 테스트 브랜치에서 git pull --ff-only 후 Codespace를 중지했다가 다시 시작해 적용한다. 계정과 기존 완주 기록은 같은 Codespace의 DB에 유지된다.
