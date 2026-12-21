@@ -111,10 +111,9 @@ async function dispatch(req,res) {
     if (!sql('SELECT 1 FROM maps WHERE id=?').get(map)) fail(404,'unknown_map');
     if ((mode && mode!=='coop') || (url.searchParams.has('size') && size!==2)) fail(400,'invalid_division');
     return sql(`
-      SELECT u.id,u.name,min(r.ms) AS bestMs,rank() OVER(ORDER BY min(r.ms)) AS rank
-      FROM runs r JOIN members m ON m.run=r.id JOIN users u ON u.id=m.uid
-      WHERE r.map=? AND r.mode='coop' AND r.size=2 AND instr(r.crew,',')=0 AND r.finished=1 AND r.demo=0
-      GROUP BY u.id ORDER BY bestMs,u.id LIMIT 100
+      SELECT u.id,u.name,b.bestMs,rank() OVER(ORDER BY b.bestMs) AS rank
+      FROM personal_bests b JOIN users u ON u.id=b.uid
+      WHERE b.map=? ORDER BY b.bestMs,u.id LIMIT 100
     `).all(map);
   }
   if(route==='GET /mission-scopes')return sql('SELECT m.missionCode, c.title, count(*) AS count FROM missions m LEFT JOIN mission_catalog c ON c.code=m.missionCode GROUP BY m.missionCode ORDER BY m.missionCode').all();
@@ -123,6 +122,10 @@ async function dispatch(req,res) {
   if (!session) fail(401,'login_required');
   const uid=session.uid;
   if (route==='GET /me') return sql('SELECT id,name FROM users WHERE id=?').get(uid);
+  if (route==='GET /me/bests') return sql(`
+    SELECT m.id,m.title,b.bestMs FROM maps m LEFT JOIN personal_bests b
+    ON b.map=m.id AND b.uid=? ORDER BY m.rowid
+  `).all(uid);
   if (route==='POST /logout') { res.setHeader('Set-Cookie','row_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'); sql('DELETE FROM sessions WHERE token=?').run(token); return {ok:true}; }
   if (route==='GET /maps') return sql('SELECT m.*, (prerequisite IS NULL OR prerequisite IN (SELECT map FROM clears WHERE uid=?)) AS unlocked, id IN (SELECT map FROM clears WHERE uid=?) AS cleared FROM maps m ORDER BY rowid').all(uid,uid);
   if (route==='GET /missions') return sql('SELECT id,position,missionCode,concept,question,options FROM missions WHERE map=? ORDER BY position').all(url.searchParams.get('map')).map(m=>({...m,options:JSON.parse(m.options)}));
@@ -145,6 +148,19 @@ export async function recordsAPI(req,res){
 
 const campaign=[['tutorial','튜토리얼',null],['chapter1','세이렌 해협','tutorial']];
 transaction(()=>{
+  // Created and backfilled together, including all records from older versions.
+  if (!sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_bests'").get()) {
+    db.exec(`CREATE TABLE personal_bests(uid INTEGER NOT NULL REFERENCES users, map TEXT NOT NULL REFERENCES maps,
+      bestMs INTEGER NOT NULL, PRIMARY KEY(uid,map));
+      INSERT INTO personal_bests SELECT m.uid,r.map,min(r.ms) FROM members m JOIN runs r ON r.id=m.run
+      WHERE r.finished=1 AND r.demo=0 AND r.mode='coop' AND r.size=2 AND instr(r.crew,',')=0 GROUP BY m.uid,r.map;`);
+  }
+  db.exec(`CREATE TRIGGER IF NOT EXISTS update_personal_best AFTER INSERT ON members BEGIN
+    INSERT INTO personal_bests(uid,map,bestMs)
+    SELECT NEW.uid,map,ms FROM runs WHERE id=NEW.run AND finished=1 AND demo=0 AND mode='coop'
+      AND size=2 AND instr(crew,',')=0
+    ON CONFLICT(uid,map) DO UPDATE SET bestMs=excluded.bestMs WHERE excluded.bestMs<personal_bests.bestMs;
+  END;`);
   const columns=sql('PRAGMA table_info(missions)').all().map(c=>c.name);
   if(!columns.includes('missionCode'))db.exec("ALTER TABLE missions ADD COLUMN missionCode TEXT NOT NULL DEFAULT 'B1-1'");
   if(!columns.includes('concept'))db.exec("ALTER TABLE missions ADD COLUMN concept TEXT NOT NULL DEFAULT 'HTML'");

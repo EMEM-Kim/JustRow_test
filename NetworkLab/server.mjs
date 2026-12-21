@@ -4,12 +4,28 @@ import {roomNavigation,roomView} from './room-navigation.mjs';
 import {cleanName} from './local-play.mjs';
 import {CHAPTERS} from './courses.mjs';
 import http from 'node:http';
+import {execFile} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {makeRace,step,stroke,snapshot,startRace,resumeRace,pauseRace} from './simulation.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
+if (process.env.MISSION_CHECKLIST_PASSWORD) {
+  let syncing = false;
+  const sync = () => {
+    if (syncing) return;
+    syncing = true;
+    execFile(process.execPath,[path.join(here,'../Tools/mission-source.mjs'),'sync','--if-due'],
+      {timeout:600000},(error,output,stderr)=>{
+        syncing = false;
+        if (error) console.error('미션지 동기화 실패:',stderr.trim() || error.message);
+        else if (output.trim()) console.log(output.trim());
+      });
+  };
+  sync();
+  setInterval(sync,3600000).unref();
+}
 const require=createRequire(path.resolve(here,'../package.json'));
 const {WebSocketServer}=require('ws');
 const rooms=new Map();

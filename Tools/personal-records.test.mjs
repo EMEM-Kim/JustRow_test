@@ -34,6 +34,8 @@ test('one account clears both live courses via two paddle inputs', {timeout:2100
   const socket=map=>new WebSocket(base.replace('http:','ws:')+'/rowing?personal=1&chapter='+map,{headers});
   const locked=socket('chapter1');assert.equal((await once(locked,'close'))[0],1008);
   const user=await get('me');
+  assert.equal((await fetch(base+'/records/me/bests')).status,401);
+  assert.ok((await get('me/bests')).every(map=>map.bestMs===null));
   db=new DatabaseSync(file,{readOnly:true});
   if(live)t.after(()=>db.close());
   const expected=new Map();
@@ -71,6 +73,7 @@ test('one account clears both live courses via two paddle inputs', {timeout:2100
     assert.ok(entry?.bestMs>0);
     const stored=db.prepare('SELECT r.ms FROM runs r JOIN members m ON m.run=r.id WHERE r.id=? AND m.uid=?').get(round,user.id);
     assert.equal(entry.bestMs,stored.ms);
+    assert.equal((await get('me/bests')).find(row=>row.id===map).bestMs,stored.ms);
     expected.set(map,entry.bestMs);
     const maps=await get('maps');
     assert.equal(maps.find(m=>m.id==='chapter1').unlocked,1);

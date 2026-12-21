@@ -247,7 +247,7 @@ fetch(prefix+'records/me').then(async res=>{
  const me=await res.json(),maps=await fetch(prefix+'records/maps');
  if(!maps.ok)return;
  accountMaps=await maps.json();accountName=me.name;
- $('account-link').textContent=me.name+' · 개인 랭킹 / 계정';
+ $('account-link').textContent=me.name+' · 선원 프로필';
  update();
 }).catch(()=>{});
 generate();choose(ports.filter(id=>!$(id).classList.contains('locked')).pop());

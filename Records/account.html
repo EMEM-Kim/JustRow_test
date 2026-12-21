@@ -30,7 +30,7 @@ button,.launch{cursor:pointer;color:inherit;font:inherit}
 </style>
 </head>
 <body><main>
-<header><h1 aria-label="그냥 저어"><span>그</span><span>냥</span> <span>저</span><span>어</span></h1><a href="../">← 게임 로비</a></header>
+<header><h1 aria-label="그냥 저어"><span>그</span><span>냥</span> <span>저</span><span>어</span></h1><a href="../?setup=1">← 게임 로비</a></header>
 <div class="panel">
 <form id="account" method="post">
 <h2 id="heading">로그인</h2>
@@ -39,10 +39,10 @@ button,.launch{cursor:pointer;color:inherit;font:inherit}
 <button class="gold" id="submit" type="submit">로그인</button>
 <button class="link" id="switch" type="button">회원가입</button>
 </form>
-<section id="profile" hidden><h2>선원 프로필</h2><p id="identity"></p><a class="launch gold" href="../">게임 로비로 이동</a><button class="link" id="logout">로그아웃</button></section>
+<section id="profile" hidden><h2>선원 프로필</h2><p id="identity"></p><a class="launch gold" href="../?setup=1">게임 로비로 이동</a><button class="link" id="logout">로그아웃</button></section>
 <p id="status" role="status"></p>
 </div>
-<section class="panel"><h2>개인 랭킹</h2><label>맵 선택<select id="course"><option value="tutorial">튜토리얼</option><option value="chapter1">세이렌 해협</option></select></label><ol id="board"></ol></section>
+<section class="panel" id="records" hidden><h2>맵별 최고 클리어 시간</h2><ul id="board"></ul></section>
 </main>
 <script>
 const form=document.querySelector('form'), statusLine=document.querySelector('#status'), profile=document.querySelector('#profile');
@@ -73,23 +73,26 @@ form.onsubmit=async event=>{
     await api('/'+requestAction,'POST',Object.fromEntries(new FormData(form)));
     if(requestAction==='register'){setMode('login');form.elements.password.value='';form.elements.password.focus();statusLine.textContent='가입됐습니다. 같은 정보로 로그인하세요.';return;}
 
-    const user=await api('/me','GET');
-    document.querySelector('#identity').textContent=user.name+' · 계정 번호 '+user.id;
-    form.reset();form.hidden=true;profile.hidden=false;statusLine.textContent='로그인했습니다.';
+    form.reset();
+    await showProfile();
+    statusLine.textContent='로그인했습니다.';
   }catch(error){statusLine.textContent=error.message;}
 };
 document.querySelector('#logout').onclick=async()=>{
-  try{await api('/logout','POST');profile.hidden=true;form.hidden=false;statusLine.textContent='로그아웃했습니다.';}
+  try{await api('/logout','POST');profile.hidden=true;form.hidden=false;document.querySelector('#records').hidden=true;document.querySelector('#board').replaceChildren();statusLine.textContent='로그아웃했습니다.';}
   catch(error){statusLine.textContent=error.message;}
 };
 
-async function showBoard(){
-  const rows=await api('/ranking?map='+document.querySelector('#course').value,'GET');
-  const board=document.querySelector('#board');
-  board.replaceChildren(...rows.map(row=>{const li=document.createElement('li');li.textContent=row.rank+'위 · '+row.name+' · '+(row.bestMs/1000).toFixed(3)+'초';return li;}));
-  if(!rows.length)board.textContent='아직 완주 기록이 없습니다.';
+async function showProfile(){
+  const user=await api('/me','GET');
+  const rows=await api('/me/bests','GET');
+  document.querySelector('#identity').textContent=user.name+' · 계정 번호 '+user.id;
+  document.querySelector('#board').replaceChildren(...rows.map(row=>{
+    const li=document.createElement('li');
+    li.textContent=row.title+' · '+(row.bestMs===null?'미완주':(row.bestMs/1000).toFixed(3)+'초');
+    return li;
+  }));
+  form.hidden=true;profile.hidden=false;document.querySelector('#records').hidden=false;
 }
-document.querySelector('#course').onchange=()=>showBoard().catch(e=>statusLine.textContent=e.message);
-showBoard().catch(e=>statusLine.textContent=e.message);
-fetch('./me').then(async r=>{if(!r.ok)return;const user=await r.json();document.querySelector('#identity').textContent=user.name+' · 계정 번호 '+user.id;form.hidden=true;profile.hidden=false;});
+showProfile().catch(e=>{if(e.message!=='login_required')statusLine.textContent=e.message;});
 </script></body></html>

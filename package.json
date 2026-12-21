@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "db": "node Tools/inspect-records.mjs",
+    "missions:setup": "sh Tools/setup-mission-sync.sh",
+    "missions:sync": "node Tools/mission-source.mjs sync",
+    "missions:review": "node Tools/mission-source.mjs review",
+    "missions:approve": "node Tools/mission-source.mjs approve",
     "db:missions": "node Tools/review-missions.mjs",
     "prepare:web": "node NetworkLab/install-pages.mjs",
     "prestart": "npm run prepare:web",
