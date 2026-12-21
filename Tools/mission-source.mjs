@@ -71,7 +71,9 @@ try {
   } else if (action==='approve') {
     console.log('승인된 신규 문항',approve(db,JSON.parse(readFileSync(arg,'utf8'))));
   } else if (arg) {
-    console.log(db.prepare('SELECT code,title,body,revision FROM mission_sources WHERE code=?').get(arg) || '원문이 없습니다.');
+    const source = db.prepare('SELECT code,title,body,revision FROM mission_sources WHERE code=?').get(arg);
+    if (source) console.log(`${source.code} · ${source.title}\nrevision: ${source.revision}\n\n${source.body}`);
+    else console.log('원문이 없습니다.');
   } else {
     console.table(db.prepare("SELECT code,title,CASE WHEN revision=approvedRevision THEN '검토 완료' ELSE '검토 대기' END AS 상태 FROM mission_sources ORDER BY code").all());
   }
